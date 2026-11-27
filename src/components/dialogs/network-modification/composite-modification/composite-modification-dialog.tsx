@@ -27,6 +27,8 @@ import {
     loadModificationFormToDto,
     LoadForm,
     ModificationType,
+    ModificationDialog,
+    ModificationDialogProps,
     NetworkModificationMetadata,
     RootNetworkRowInfo,
     NO_ITEM_SELECTION_FOR_COPY,
@@ -242,7 +244,6 @@ import RootNetworkColumnHeader from './root-network-column-header';
 import { NewVoltageLevelCreationPane, AttachmentPointCreationPane } from './common/FreeEntryVoltageLevelCreationPane';
 import { FreeEntryLineCreationPane } from './common/FreeEntryLineCreationPane';
 import { setItemSelectionForCopy } from '../../../../redux/actions';
-import { ModificationDialog, ModificationDialogProps } from '../simple-modification/ModificationDialog';
 import { TabularCreationForm, TabularModificationForm } from '../tabular/tabular-forms';
 
 type SpecificModificationDialogProps = Pick<
