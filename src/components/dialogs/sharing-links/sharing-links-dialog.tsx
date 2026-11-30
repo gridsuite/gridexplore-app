@@ -82,7 +82,7 @@ export default function SharingLinksDialog({
         <Dialog open={open} onClose={onClose} maxWidth="lg" fullWidth aria-labelledby="dialog-title-sharing-links">
             <DialogTitle id="dialog-title-sharing-links" data-testid="DialogTitle">
                 <FormattedMessage id="sharingLinksOf" />
-                {` ${element.elementName}`}
+                {` "${element.elementName}"`}
             </DialogTitle>
             <DialogContent>
                 <CustomAggridLocalStateProvider gridRef={gridRef}>
