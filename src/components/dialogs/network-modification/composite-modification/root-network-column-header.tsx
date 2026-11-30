@@ -44,9 +44,13 @@ export default function RootNetworkColumnHeader({
 
 interface DeleteSelectedRootNetworksHeaderProps {
     onDelete: () => void;
+    isDisabled: boolean;
 }
 
-export function DeleteSelectedRootNetworksHeader({ onDelete }: Readonly<DeleteSelectedRootNetworksHeaderProps>) {
+export function DeleteSelectedRootNetworksHeader({
+    onDelete,
+    isDisabled = false,
+}: Readonly<DeleteSelectedRootNetworksHeaderProps>) {
     const intl = useIntl();
     return (
         <Box sx={styles.container}>
@@ -55,6 +59,7 @@ export function DeleteSelectedRootNetworksHeader({ onDelete }: Readonly<DeleteSe
                 sx={styles.deleteButton}
                 onClick={onDelete}
                 aria-label={intl.formatMessage({ id: 'delete' })}
+                disabled={isDisabled}
             >
                 <Delete fontSize="small" />
             </IconButton>

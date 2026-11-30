@@ -59,10 +59,11 @@ const deleteColumnCellStyle = {
 const DELETE_COLUMN_SIZE = 30;
 
 export const createDeleteSelectedRootNetworksColumn = (
-    onDelete: () => void
+    onDelete: () => void,
+    isDisabled: boolean
 ): ColumnDef<ComposedModificationMetadata> => ({
     id: 'deleteSelectedRootNetworks',
-    header: () => <DeleteSelectedRootNetworksHeader onDelete={onDelete} />,
+    header: () => <DeleteSelectedRootNetworksHeader onDelete={onDelete} isDisabled={isDisabled} />,
     size: DELETE_COLUMN_SIZE,
     minSize: DELETE_COLUMN_SIZE,
     meta: { cellStyle: deleteColumnCellStyle },

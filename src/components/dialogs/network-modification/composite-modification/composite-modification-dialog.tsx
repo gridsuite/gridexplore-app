@@ -1214,7 +1214,9 @@ export default function CompositeModificationDialog({
                     toggleTag={toggleTag}
                 />
             )),
-            ...(selectedTags.length > 0 ? [createDeleteSelectedRootNetworksColumn(deleteSelectedRootNetworks)] : []),
+            ...(selectedTags.length > 0
+                ? [createDeleteSelectedRootNetworksColumn(deleteSelectedRootNetworks, isReadOnly)]
+                : []),
         ];
     }, [
         isReadOnly,
