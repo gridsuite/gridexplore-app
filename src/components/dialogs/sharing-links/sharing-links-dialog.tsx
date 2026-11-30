@@ -4,7 +4,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-import { Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
+import { Alert, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { type MouseEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import type { GetRowIdParams, GridApi, GridReadyEvent } from 'ag-grid-community';
@@ -99,6 +99,11 @@ export default function SharingLinksDialog({
                 {` ${element.elementName}`}
             </DialogTitle>
             <DialogContent>
+                {rootNetworkTags && (
+                    <Alert severity="info" sx={{ margin: '0 0 10px 0' }}>
+                        <FormattedMessage id="sharingLinksDisclaimer" />
+                    </Alert>
+                )}
                 <CustomAggridLocalStateProvider gridApi={gridApi} initialFilters={initialFilters}>
                     <CustomAGGrid
                         onGridReady={({ api }: GridReadyEvent<ReferencingElement>) => setGridApi(api)}
