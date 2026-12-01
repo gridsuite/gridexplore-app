@@ -37,18 +37,15 @@ const ChipsArrayEditor = forwardRef(({ ...props }: ChipsArrayEditorProps, ref) =
     const indexByUuid = rows.findIndex(
         (row) => row[FieldConstants.AG_GRID_ROW_UUID] === node.data?.[FieldConstants.AG_GRID_ROW_UUID]
     );
-    // AG Grid can briefly retain stale row data after a field-array replacement.
-    const candidateIndex = indexByUuid !== -1 ? indexByUuid : node.sourceRowIndex;
-    const rowIndex = candidateIndex >= 0 && candidateIndex < rows.length ? candidateIndex : -1;
-    const cellName = `${name}.${rowIndex}.${colDef.field}`;
 
+    const cellName = `${name}.${indexByUuid}.${colDef.field}`;
     const valuesInChips = useWatch({ control, name: cellName, exact: true });
 
     useEffect(() => {
         sideActionCallback({ api, node });
     }, [valuesInChips, sideActionCallback, api, node]);
 
-    return rowIndex < 0 ? null : (
+    return indexByUuid < 0 ? null : (
         <TableCellWrapper ref={ref} name={cellName}>
             <MultipleAutocompleteInput
                 name={cellName}
