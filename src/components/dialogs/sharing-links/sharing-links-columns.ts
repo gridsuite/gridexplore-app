@@ -99,7 +99,7 @@ export const getColumnsDefinition = (intl: IntlShape): ColDef[] => [
         context: textColumnContext,
     }),
     makeAgGridCustomHeaderColumn<CustomAggridAutocompleteFilterParams>({
-        headerName: intl.formatMessage({ id: 'directoryContent.column.creator' }),
+        headerName: intl.formatMessage({ id: 'directoryContent.column.creatorFull' }),
         colId: 'ownerLabel',
         field: 'ownerLabel',
         cellRenderer: UserCellRenderer,
@@ -113,7 +113,7 @@ export const getColumnsDefinition = (intl: IntlShape): ColDef[] => [
         context: { sortParams },
     }),
     makeAgGridCustomHeaderColumn<CustomAggridAutocompleteFilterParams>({
-        headerName: intl.formatMessage({ id: 'directoryContent.column.modifiedBy' }),
+        headerName: intl.formatMessage({ id: 'directoryContent.column.modifiedByFull' }),
         colId: 'lastModifiedByLabel',
         field: 'lastModifiedByLabel',
         cellRenderer: UserCellRenderer,
