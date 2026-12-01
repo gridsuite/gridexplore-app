@@ -1100,6 +1100,8 @@ export default function CompositeModificationDialog({
             compositeModification && {
                 ...compositeModification,
                 name: compositeName,
+                // its global activation is not shown here: it must neither deactivate nor grey out its content
+                activated: true,
                 // the full composite fetched carries no message, which the label is computed from
                 messageType: ModificationType.COMPOSITE_MODIFICATION,
                 messageValues: JSON.stringify({ name: compositeName }),
@@ -1151,6 +1153,16 @@ export default function CompositeModificationDialog({
         [compositeModificationId]
     );
 
+    const CompositeSwitchCellRenderer = useCallback(
+        function CompositeSwitchCell(context: CellContext<ComposedModificationMetadata, unknown>) {
+            if (context.row.original.uuid === compositeModificationId) {
+                return null;
+            }
+            return SwitchCellRenderer(context);
+        },
+        [compositeModificationId]
+    );
+
     const columns = useMemo((): ColumnDef<ComposedModificationMetadata>[] => {
         return [
             {
@@ -1176,7 +1188,7 @@ export default function CompositeModificationDialog({
             {
                 id: BASE_MODIFICATION_TABLE_COLUMNS.SWITCH.id,
                 header: ActiveInactiveHeader,
-                cell: SwitchCellRenderer,
+                cell: CompositeSwitchCellRenderer,
                 size: SWITCH_COLUMN_SIZE,
                 minSize: SWITCH_COLUMN_SIZE,
             },
@@ -1200,6 +1212,7 @@ export default function CompositeModificationDialog({
         toggleTag,
         methods,
         CompositeNameCellRenderer,
+        CompositeSwitchCellRenderer,
     ]);
 
     const updateModificationActivation = useCallback(
