@@ -587,12 +587,14 @@ export function updateCompositeModificationActivation(
     childrenModificationUuids: UUID[],
     active: boolean
 ) {
-    const urlSearchParams = new URLSearchParams();
-    childrenModificationUuids.forEach((uuid) => urlSearchParams.append('uuids', uuid));
-    urlSearchParams.append('active', String(active));
+    const urlSearchParams = new URLSearchParams({ active: String(active) });
     return backendFetch(
         `${PREFIX_EXPLORE_SERVER_QUERIES}/v1/explore/composite-modifications/${compositeModificationId}/network-modifications/activation?${urlSearchParams.toString()}`,
-        { method: 'put' }
+        {
+            method: 'put',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(childrenModificationUuids),
+        }
     );
 }
 
@@ -602,13 +604,14 @@ export function updateCompositeModificationApplicability(
     rootNetworkTag: string,
     applicable: boolean
 ) {
-    const urlSearchParams = new URLSearchParams();
-    childrenModificationUuids.forEach((uuid) => urlSearchParams.append('uuids', uuid));
-    urlSearchParams.append('rootNetworkTag', rootNetworkTag);
-    urlSearchParams.append('applicable', String(applicable));
+    const urlSearchParams = new URLSearchParams({ rootNetworkTag, applicable: String(applicable) });
     return backendFetch(
-        `${PREFIX_EXPLORE_SERVER_QUERIES}/v1/explore/composite-modifications/${compositeModificationId}/root-network-applicability?${urlSearchParams.toString()}`,
-        { method: 'put' }
+        `${PREFIX_EXPLORE_SERVER_QUERIES}/v1/explore/composite-modifications/${compositeModificationId}/network-modifications/root-network-applicability?${urlSearchParams.toString()}`,
+        {
+            method: 'put',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(childrenModificationUuids),
+        }
     );
 }
 
