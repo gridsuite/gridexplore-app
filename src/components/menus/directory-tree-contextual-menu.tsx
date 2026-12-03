@@ -27,6 +27,7 @@ import {
     PARAM_LANGUAGE,
     snackWithFallback,
     TreeViewFinderNodeProps,
+    updateElement,
     useSnackMessage,
 } from '@gridsuite/commons-ui';
 import type { UUID } from 'node:crypto';
@@ -41,7 +42,6 @@ import {
     insertDirectory,
     insertRootDirectory,
     moveElementsToDirectory,
-    updateElement,
 } from '../../utils/rest-api';
 
 import CommonContextualMenu, { CommonContextualMenuProps, MenuItemType } from './common-contextual-menu';
@@ -388,7 +388,7 @@ export default function DirectoryTreeContextualMenu(props: Readonly<DirectoryTre
                             currentName={directory.elementName}
                             open
                             onClick={(newName: string) =>
-                                renameCB(directory.elementUuid, ElementType.DIRECTORY, { elementName: newName })
+                                renameCB(directory.elementUuid, { elementName: newName }, ElementType.DIRECTORY)
                             }
                             onClose={handleCloseDialog}
                             title={intl.formatMessage({
