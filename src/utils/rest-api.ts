@@ -9,7 +9,6 @@ import {
     backendFetch,
     backendFetchJson,
     backendFetchText,
-    ElementAttributes,
     ElementType,
     fetchElementNames,
     fetchEnv,

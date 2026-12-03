@@ -389,7 +389,7 @@ export default function DirectoryTreeContextualMenu(props: Readonly<DirectoryTre
                             currentName={directory.elementName}
                             open
                             onClick={(newName: string) =>
-                                renameCB(directory.elementUuid, ElementType.DIRECTORY, { elementName: newName })
+                                renameCB(directory.elementUuid, { elementName: newName }, ElementType.DIRECTORY)
                             }
                             onClose={handleCloseDialog}
                             title={intl.formatMessage({
