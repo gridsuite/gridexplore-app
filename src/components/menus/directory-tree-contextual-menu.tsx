@@ -6,7 +6,7 @@
  */
 
 import { useCallback, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { useIntl } from 'react-intl';
 import {
     Add as AddIcon,
@@ -21,6 +21,7 @@ import {
 import {
     ElementAttributes,
     ElementType,
+    fetchDirectoryElementPath,
     FilterCreationDialog,
     PARAM_DEVELOPER_MODE,
     PARAM_LANGUAGE,
@@ -29,7 +30,6 @@ import {
     useSnackMessage,
 } from '@gridsuite/commons-ui';
 import type { UUID } from 'node:crypto';
-import type { AppDispatch } from '../../redux/store';
 import CreateStudyForm from '../dialogs/create-study-dialog/create-study-dialog';
 import CreateDirectoryDialog from '../dialogs/create-directory-dialog';
 import RenameDialog from '../dialogs/rename-dialog';
@@ -51,7 +51,6 @@ import CreateCaseDialog from '../dialogs/create-case-dialog/create-case-dialog';
 import { useParameterState } from '../dialogs/use-parameters-dialog';
 import { AppState } from '../../redux/types';
 import MoveDialog from '../dialogs/move-dialog';
-import { exploreApi } from '../../redux/explore-api';
 import DirectoryPropertiesDialog from '../dialogs/directory-properties/directory-properties-dialog';
 import { FilterType } from '../../utils/elementType';
 import FilterBasedContingencyListDialog from '../dialogs/contingency-list/filter-based/contingency-list-filter-based-dialog';
@@ -75,7 +74,6 @@ export default function DirectoryTreeContextualMenu(props: Readonly<DirectoryTre
     const [hideMenu, setHideMenu] = useState(false);
     const { snackError } = useSnackMessage();
     const activeDirectory = useSelector((state: AppState) => state.activeDirectory);
-    const dispatch = useDispatch<AppDispatch>();
 
     const [languageLocal] = useParameterState(PARAM_LANGUAGE);
     const [isDeveloperMode] = useParameterState(PARAM_DEVELOPER_MODE);
@@ -321,13 +319,7 @@ export default function DirectoryTreeContextualMenu(props: Readonly<DirectoryTre
         (selectedDir: TreeViewFinderNodeProps[]) => {
             if (selectedDir.length === 1 && directory) {
                 moveElementsToDirectory([directory.elementUuid], selectedDir[0].id as UUID).catch(async (error) => {
-                    const path = (
-                        await dispatch(
-                            exploreApi.endpoints.getPath.initiate(directory.elementUuid, { subscribe: false })
-                        )
-                            .unwrap()
-                            .catch(() => [directory])
-                    )
+                    const path = (await fetchDirectoryElementPath(directory.elementUuid).catch(() => [directory]))
                         .map((el) => el.elementName)
                         .join('/');
                     snackWithFallback(snackError, error, {
@@ -338,7 +330,7 @@ export default function DirectoryTreeContextualMenu(props: Readonly<DirectoryTre
             }
             handleCloseDialog();
         },
-        [directory, handleCloseDialog, snackError, dispatch]
+        [directory, handleCloseDialog, snackError]
     );
 
     const renderDialog = () => {

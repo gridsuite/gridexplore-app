@@ -68,7 +68,7 @@ const CustomTreeItem = forwardRef(function CustomTreeItemInner(props: CustomTree
         (event) => {
             event.stopPropagation();
             if (!node.elementUuid) return;
-            const url = new URL(`${node.elementUuid}`, globalThis.location.href);
+            const url = new URL(`elements/${node.elementUuid}`, document.baseURI);
             navigator.clipboard.writeText(url.toString()).then();
             setIsLinkCopied(true);
             setTimeout(() => setIsLinkCopied(false), 2000);

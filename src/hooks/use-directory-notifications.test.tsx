@@ -244,4 +244,27 @@ describe('useDirectoryNotifications', () => {
         expect(currentLocation).toBe('/');
         expect(mockSnackError).toHaveBeenCalledTimes(1);
     });
+
+    it('drops the cached path of another element when a notification affects it', async () => {
+        const selected = 'selected' as UUID;
+        const visitedEarlier = 'visited-earlier' as UUID;
+        store.dispatch(
+            exploreApi.util.upsertQueryData('getPath', selected, [dir(DISPLAYED), dir(selected, DISPLAYED)])
+        );
+        store.dispatch(
+            exploreApi.util.upsertQueryData('getPath', visitedEarlier, [
+                dir('other-root'),
+                dir(visitedEarlier, 'other-root'),
+            ])
+        );
+        await render(`/elements/${selected}`);
+
+        await act(async () => mockNotify(directoriesNotification(['other-root']))); // e.g. `visited-earlier` moved
+        await settle();
+
+        const cachedPath = (uuid: UUID) => exploreApi.endpoints.getPath.select(uuid)(store.getState()).data;
+        expect(cachedPath(visitedEarlier)).toBeUndefined(); // fetched again if visited again
+        expect(cachedPath(selected)).toBeDefined(); // not affected
+        expect(fetchPathMock).not.toHaveBeenCalled(); // nothing displayed was affected: no request
+    });
 });

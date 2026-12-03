@@ -80,12 +80,12 @@ function useUrlElementPathRecovery(urlElementUuid: UUID | undefined) {
     const fallbackRef = useRef<{ elementUuid: UUID; ancestorUuid: UUID }>(undefined);
 
     useEffect(() => {
-        if (!error) {
+        if (!error || !urlElementUuid) {
             return;
         }
         const fallback = fallbackRef.current;
         fallbackRef.current = undefined;
-        if (fallback && fallback.elementUuid === urlElementUuid) {
+        if (fallback?.elementUuid === urlElementUuid) {
             navigate(`/elements/${fallback.ancestorUuid}`, { replace: true });
         } else {
             snackWithFallback(snackError, error, { headerId: 'pathRetrievingError' });
@@ -130,13 +130,21 @@ export function useDirectoryNotifications() {
 
             const type = headers.notificationType as NotificationType;
             const directories: DirectoryInfos[] = JSON.parse(headers.directoriesInfos ?? '[]');
-            dispatch(exploreApi.util.invalidateTags(getStaleTags(type, directories)));
+            const state = store.getState();
+            const getCachedPath = (elementUuid: UUID) =>
+                exploreApi.endpoints.getPath.select(elementUuid)(state).data ?? [];
+            // Paths cached for other elements (visited earlier, not displayed) are dropped when affected:
+            // they'll be fetched again if the element is visited again, instead of showing a stale path.
+            const staleCachedPaths = exploreApi.util
+                .selectCachedArgsForQuery(state, 'getPath')
+                .filter((uuid) => uuid !== urlElementUuid && getPathChange(type, directories, getCachedPath(uuid)))
+                .map((uuid) => ({ type: 'ElementPath' as const, id: uuid }));
+            dispatch(exploreApi.util.invalidateTags([...getStaleTags(type, directories), ...staleCachedPaths]));
 
             if (!urlElementUuid) {
                 return;
             }
-            const path = exploreApi.endpoints.getPath.select(urlElementUuid)(store.getState()).data ?? [];
-            const pathChange = getPathChange(type, directories, path);
+            const pathChange = getPathChange(type, directories, getCachedPath(urlElementUuid));
             if (pathChange?.kind === 'rootDeleted') {
                 navigate('/', { replace: true });
             } else if (pathChange?.kind === 'changed') {

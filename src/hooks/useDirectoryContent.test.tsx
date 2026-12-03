@@ -13,6 +13,7 @@ import type { UUID } from 'node:crypto';
 import { useDirectoryContent } from './useDirectoryContent';
 import { exploreApi } from '../redux/explore-api';
 import { store } from '../redux/store';
+import { fetchUsersIdentities } from '../utils/rest-api';
 
 jest.mock('uuid', () => ({ v4: () => '00000000-0000-0000-0000-000000000000' }));
 jest.mock('@gridsuite/commons-ui', () => ({
@@ -170,5 +171,18 @@ describe('useDirectoryContent', () => {
 
         expect(fetchContentMock).toHaveBeenCalledTimes(2);
         expect(fetchInfosMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('falls back to the user ids as owner names when the users identities service fails', async () => {
+        (fetchUsersIdentities as jest.Mock).mockClear().mockRejectedValueOnce(new Error('user-identity down'));
+
+        await browse(DIR_A);
+
+        expect(fetchUsersIdentities).toHaveBeenCalledTimes(1);
+        expect(rows?.[0]).toEqual(expect.objectContaining({ ownerLabel: 'me', lastModifiedByLabel: 'me' }));
+
+        // the failure isn't cached: the identities are requested again for the next directory
+        await browse(DIR_B);
+        expect(fetchUsersIdentities).toHaveBeenCalledTimes(2);
     });
 });

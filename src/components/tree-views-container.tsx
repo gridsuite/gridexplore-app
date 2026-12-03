@@ -139,8 +139,11 @@ export default function TreeViewsContainer() {
     // Deep-link / search result pointing at an element (not a directory): highlight it in its directory.
     const highlightedUuidRef = useRef<UUID | undefined>(undefined);
     useEffect(() => {
+        if (highlightedUuidRef.current !== urlElementUuid) {
+            highlightedUuidRef.current = undefined; // the URL targets something else: highlight again when back
+        }
         const lastElement = urlElementPath?.at(-1);
-        if (!urlElementPath || !lastElement || lastElement.elementUuid !== urlElementUuid) {
+        if (!urlElementUuid || !urlElementPath || lastElement?.elementUuid !== urlElementUuid) {
             return;
         }
         if (lastElement.type === ElementType.DIRECTORY || highlightedUuidRef.current === urlElementUuid) {

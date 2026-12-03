@@ -6,7 +6,7 @@
  */
 import { type ElementAttributes, fetchElementsInfos } from '@gridsuite/commons-ui';
 import type { UUID } from 'node:crypto';
-import { UsersIdentities, UsersIdentitiesMap } from './user-identities.type';
+import { UsersIdentitiesMap } from './user-identities.type';
 import { fetchUsersIdentities } from './rest-api';
 
 // users identities rarely change: kept for the app lifetime
@@ -35,21 +35,8 @@ function fetchUsersIdentitiesWithFallback(elements: ElementAttributes[]) {
     if (unknown.length === 0) {
         return Promise.resolve(undefined);
     }
-    return fetchUsersIdentities(unknown.map((e) => e.elementUuid)).catch(() => {
-        // Last resort, server down, error 500, fallback to subs as users Identities
-        // We write this code to have the same behavior as when there are partial results,
-        // (missing users identities), see getName()
-        const fallbackUsersIdentities: UsersIdentities = {
-            data: Object.fromEntries(
-                [...new Set(elements.flatMap((e) => [e.owner, e.lastModifiedBy]))].map((sub) => [
-                    sub,
-                    { sub, firstName: '', lastName: '' },
-                ])
-            ),
-            errors: {},
-        };
-        return fallbackUsersIdentities;
-    });
+    // On failure, nothing is cached: names fall back to the user ids (see getName) and are fetched again next time
+    return fetchUsersIdentities(unknown.map((e) => e.elementUuid)).catch(() => undefined);
 }
 
 /**
