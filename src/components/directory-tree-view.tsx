@@ -11,9 +11,12 @@ import { SimpleTreeView, SimpleTreeViewSlotProps } from '@mui/x-tree-view';
 import { type ElementAttributes } from '@gridsuite/commons-ui';
 import type { UUID } from 'node:crypto';
 import { useNavigate } from 'react-router';
+import { useDispatch } from 'react-redux';
 import { styles } from './treeview-utils';
 import CustomTreeItem from './custom-tree-item';
 import { useCurrentPath, useUrlElementUuid } from '../hooks/use-selected-directory';
+import { prefillElementPath } from '../redux/explore-api';
+import type { AppDispatch } from '../redux/store';
 
 export interface DirectoryTreeViewProps {
     root: ElementAttributes;
@@ -26,6 +29,7 @@ export interface DirectoryTreeViewProps {
 
 export default function DirectoryTreeView({ root, onContextMenu }: Readonly<DirectoryTreeViewProps>) {
     const navigate = useNavigate();
+    const dispatch = useDispatch<AppDispatch>();
     const urlElementUuid = useUrlElementUuid();
     const currentPath = useCurrentPath();
     const [expanded, setExpanded] = useState<UUID[]>([]);
@@ -69,6 +73,7 @@ export default function DirectoryTreeView({ root, onContextMenu }: Readonly<Dire
     const handleLabelClick = useCallback(
         (node: ElementAttributes) => {
             if (urlElementUuid !== node.elementUuid) {
+                dispatch(prefillElementPath(node));
                 void navigate(`/elements/${node.elementUuid}`);
             }
             if (!expandedRef.current.includes(node.elementUuid)) {
@@ -76,7 +81,7 @@ export default function DirectoryTreeView({ root, onContextMenu }: Readonly<Dire
                 toggleDirectories([node.elementUuid]);
             }
         },
-        [navigate, urlElementUuid, toggleDirectories]
+        [dispatch, navigate, urlElementUuid, toggleDirectories]
     );
 
     const handleIconClick = useCallback((nodeId: UUID) => toggleDirectories([nodeId]), [toggleDirectories]);

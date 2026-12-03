@@ -4,6 +4,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
+import type { ThunkAction, UnknownAction } from '@reduxjs/toolkit';
 import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
 import {
     type ElementAttributes,
@@ -65,3 +66,45 @@ export const {
     useGetPathQuery,
     useGetElementsMetadataQuery,
 } = exploreApi;
+
+type ExploreApiState = { [exploreApi.reducerPath]: ReturnType<typeof exploreApi.reducer> };
+
+const selectCachedDirectoryElements = (state: ExploreApiState) => {
+    const { getRootDirectories, getDirectoryElements } = exploreApi.endpoints;
+    const roots = getRootDirectories.select()(state).data ?? [];
+    const children = exploreApi.util
+        .selectCachedArgsForQuery(state, 'getDirectoryElements')
+        .flatMap((uuid) => getDirectoryElements.select(uuid)(state).data ?? []);
+    return new Map([...roots, ...children].map((e) => [e.elementUuid, e]));
+};
+
+// Path (root first) of an element, or undefined if one of its ancestors isn't cached.
+const buildPath = (
+    element: ElementAttributes,
+    cachedElements: Map<UUID, ElementAttributes>
+): ElementAttributes[] | undefined => {
+    if (!element.parentUuid) {
+        return [element];
+    }
+    const parent = cachedElements.get(element.parentUuid);
+    const parentPath = parent && buildPath(parent, cachedElements);
+    return parentPath && [...parentPath, element];
+};
+
+/**
+ * Fills in the path of an element about to be selected from the cached directory listings, so that the selection
+ * doesn't wait for a path request. A directory displayed in the tree has all its ancestors expanded, so their
+ * listings are cached. If one isn't, the path is left to be fetched.
+ */
+export const prefillElementPath =
+    (element: ElementAttributes): ThunkAction<void, ExploreApiState, unknown, UnknownAction> =>
+    (dispatch, getState) => {
+        const state = getState();
+        if (exploreApi.endpoints.getPath.select(element.elementUuid)(state).data) {
+            return;
+        }
+        const path = buildPath(element, selectCachedDirectoryElements(state));
+        if (path) {
+            dispatch(exploreApi.util.upsertQueryData('getPath', element.elementUuid, path));
+        }
+    };
