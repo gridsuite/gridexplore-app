@@ -29,6 +29,7 @@ import {
     updateElement,
     useSnackMessage,
 } from '@gridsuite/commons-ui';
+import { CommonContextualMenu, CommonContextualMenuProps, MenuItemType } from '@gridsuite/commons-ui';
 import type { UUID } from 'node:crypto';
 import CreateStudyForm from '../dialogs/create-study-dialog/create-study-dialog';
 import CreateDirectoryDialog from '../dialogs/create-directory-dialog';
@@ -43,7 +44,6 @@ import {
     moveElementsToDirectory,
 } from '../../utils/rest-api';
 
-import CommonContextualMenu, { CommonContextualMenuProps, MenuItemType } from './common-contextual-menu';
 import { useDeferredFetch } from '../../utils/custom-hooks';
 import ExplicitNamingCreationDialog from '../dialogs/contingency-list/explicit-naming/explicit-naming-creation-dialog';
 import CreateCaseDialog from '../dialogs/create-case-dialog/create-case-dialog';
