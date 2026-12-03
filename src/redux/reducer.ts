@@ -17,7 +17,6 @@ import { createReducer } from '@reduxjs/toolkit';
 import {
     AuthenticationActions,
     AuthenticationRouterErrorAction,
-    ElementType,
     LOGOUT_ERROR,
     LogoutErrorAction,
     RESET_AUTHENTICATION_ROUTER_ERROR,
@@ -48,12 +47,6 @@ import {
     AddUploadingElementAction,
     AppActions,
     ComputedLanguageAction,
-    CURRENT_CHILDREN,
-    CURRENT_PATH,
-    CurrentChildrenAction,
-    CurrentPathAction,
-    DIRECTORY_UPDATED,
-    DirectoryUpdatedAction,
     ENABLE_DEVELOPER_MODE,
     EnableDeveloperModeAction,
     LanguageAction,
@@ -62,10 +55,8 @@ import {
     SEARCHED_ELEMENT,
     SearchedElementAction,
     SELECT_COMPUTED_LANGUAGE,
-    SELECT_DIRECTORY,
     SELECT_LANGUAGE,
     SELECT_THEME,
-    SelectDirectoryAction,
     ITEM_SELECTION_FOR_COPY,
     ItemSelectionForCopyAction,
     SET_APPS_AND_URLS,
@@ -73,8 +64,6 @@ import {
     SetAppsAndUrlsAction,
     SetUploadingElementsAction,
     ThemeAction,
-    TREE_DATA,
-    TreeDataAction,
     REMOVE_UPLOADING_ELEMENT,
     RemoveUploadingElementAction,
 } from './actions';
@@ -93,16 +82,11 @@ const initialState: AppState = {
     [PARAM_LANGUAGE]: getLocalStorageLanguage(),
     isDeveloperMode: false,
 
-    currentChildren: undefined,
-    selectedDirectory: null,
     activeDirectory: undefined,
     searchedElement: null,
-    currentPath: [],
     appsAndUrls: [],
     selectedFile: null,
     uploadingElements: {},
-    directoryUpdated: { force: 0, eventData: {} },
-    treeData: { mapData: {}, rootDirectories: [], initialized: false },
     itemSelectionForCopy: {
         sourceItemUuid: null,
         typeItem: null,
@@ -117,13 +101,6 @@ const initialState: AppState = {
 export type Actions = AuthenticationActions | AppActions;
 
 export type ArrayFilter<V> = (value: V, index: number, array: V[]) => boolean;
-
-function filterFromObject<K extends string | number | symbol, V>(
-    objectToFilter: Record<K, V>,
-    filterMethod: ArrayFilter<[K, V]>
-) {
-    return Object.fromEntries((Object.entries(objectToFilter) as Array<[K, V]>).filter(filterMethod)) as Record<K, V>;
-}
 
 export const reducer = createReducer(initialState, (builder) => {
     builder.addCase(SELECT_THEME, (state, action: ThemeAction) => {
@@ -172,24 +149,12 @@ export const reducer = createReducer(initialState, (builder) => {
         state.showAuthenticationRouterLogin = action.showAuthenticationRouterLogin;
     });
 
-    builder.addCase(CURRENT_CHILDREN, (state, action: CurrentChildrenAction) => {
-        state.currentChildren = action.currentChildren;
-    });
-
-    builder.addCase(SELECT_DIRECTORY, (state, action: SelectDirectoryAction) => {
-        state.selectedDirectory = action.selectedDirectory ? { ...action.selectedDirectory } : null;
-    });
-
     builder.addCase(ACTIVE_DIRECTORY, (state, action: ActiveDirectoryAction) => {
         state.activeDirectory = action.activeDirectory;
     });
 
     builder.addCase(SEARCHED_ELEMENT, (state, action: SearchedElementAction) => {
         state.searchedElement = action.searchedElement;
-    });
-
-    builder.addCase(CURRENT_PATH, (state, action: CurrentPathAction) => {
-        state.currentPath = action.currentPath;
     });
 
     builder.addCase(SET_APPS_AND_URLS, (state, action: SetAppsAndUrlsAction) => {
@@ -210,45 +175,6 @@ export const reducer = createReducer(initialState, (builder) => {
 
     builder.addCase(REMOVE_UPLOADING_ELEMENT, (state, action: RemoveUploadingElementAction) => {
         delete state.uploadingElements[action.uploadingElement.id];
-    });
-
-    builder.addCase(DIRECTORY_UPDATED, (state, action: DirectoryUpdatedAction) => {
-        state.directoryUpdated = {
-            force: 1 - state.directoryUpdated.force,
-            eventData: action.eventData,
-        };
-    });
-
-    builder.addCase(TREE_DATA, (state, action: TreeDataAction) => {
-        // TODO: remove those filters below when this file has been migrated to Typescript
-        // it's only here to prevent regressions due to javascript not checking types
-
-        // filtering non DIRECTORY elements from action.treeData
-        // used to prevent non DIRECTORY elements from appearing in left menu
-        const filteredTreeDataRootDirectories = action.treeData.rootDirectories.filter(
-            (element) => element.type === ElementType.DIRECTORY
-        );
-
-        // action.treeData.mapData is an object looking like this : {<elementId1>: <element1>, <elementId2>: <element2>}
-        // Object.entries changes it to an array looking like [[elementId1, element1], [elementId2, element2]], in order to make it easier to filter
-        // Object.fromEntries will turn [[elementId1, element1], [elementId2, element2]] back to {<elementId1>: <element1>, <elementId2>: <element2>} which is the initial form
-        const filteredTreeDataMapData = filterFromObject(
-            action.treeData.mapData,
-            ([, element]) => element.type === ElementType.DIRECTORY
-        );
-
-        state.treeData = {
-            ...action.treeData,
-            rootDirectories: filteredTreeDataRootDirectories,
-            mapData: filteredTreeDataMapData,
-        };
-
-        // we must override selectedDirectory elementName because it could be the one to have changed
-        // if it's the deleted one then it's not in filteredTreeDataMapData anymore then check
-        if (state.selectedDirectory && filteredTreeDataMapData[state.selectedDirectory?.elementUuid]) {
-            state.selectedDirectory.elementName =
-                filteredTreeDataMapData[state.selectedDirectory?.elementUuid].elementName;
-        }
     });
 
     builder.addCase(ITEM_SELECTION_FOR_COPY, (state, action: ItemSelectionForCopyAction) => {

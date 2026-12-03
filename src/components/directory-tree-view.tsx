@@ -7,44 +7,31 @@
 
 import { MouseEvent as ReactMouseEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { type PopoverReference } from '@mui/material';
-import { useSelector } from 'react-redux';
 import { SimpleTreeView, SimpleTreeViewSlotProps } from '@mui/x-tree-view';
 import { type ElementAttributes } from '@gridsuite/commons-ui';
 import type { UUID } from 'node:crypto';
-import { useNavigate, useParams } from 'react-router';
-import { AppState } from '../redux/types';
+import { useNavigate } from 'react-router';
 import { styles } from './treeview-utils';
 import CustomTreeItem from './custom-tree-item';
+import { useCurrentPath, useUrlElementUuid } from '../hooks/use-selected-directory';
 
 export interface DirectoryTreeViewProps {
-    treeViewUuid: UUID;
-    mapData: Record<string, ElementAttributes> | undefined;
+    root: ElementAttributes;
     onContextMenu: (
         event: ReactMouseEvent<HTMLDivElement | HTMLButtonElement, MouseEvent>,
-        nodeId: UUID,
+        node: ElementAttributes,
         anchorReference: PopoverReference
     ) => void;
-    onDirectoryUpdate: (nodeId: UUID, isClose: boolean, isDirectoryMoving: boolean) => void;
 }
 
-export default function DirectoryTreeView({
-    treeViewUuid,
-    mapData,
-    onContextMenu,
-    onDirectoryUpdate,
-}: Readonly<DirectoryTreeViewProps>) {
+export default function DirectoryTreeView({ root, onContextMenu }: Readonly<DirectoryTreeViewProps>) {
     const navigate = useNavigate();
-    const { uuid: urlElementUuid } = useParams<{ uuid?: string }>();
+    const urlElementUuid = useUrlElementUuid();
+    const currentPath = useCurrentPath();
     const [expanded, setExpanded] = useState<UUID[]>([]);
-    const selectedDirectory = useSelector((state: AppState) => state.selectedDirectory);
-    const currentPath = useSelector((state: AppState) => state.currentPath);
 
-    const mapDataRef = useRef<Record<string, ElementAttributes> | undefined>({});
     const expandedRef = useRef<UUID[]>([]);
-    const selectedDirectoryRef = useRef<ElementAttributes | null>(null);
-    selectedDirectoryRef.current = selectedDirectory;
     expandedRef.current = expanded;
-    mapDataRef.current = mapData;
 
     const ensureInOutExpansion = useCallback(
         (inIds: any[], outIds: any[] = []) => {
@@ -80,40 +67,34 @@ export default function DirectoryTreeView({
 
     /* User interaction */
     const handleLabelClick = useCallback(
-        (nodeId: UUID) => {
-            if (urlElementUuid !== nodeId) {
-                navigate(`/elements/${nodeId}`);
+        (node: ElementAttributes) => {
+            if (urlElementUuid !== node.elementUuid) {
+                navigate(`/elements/${node.elementUuid}`);
             }
-            if (!expandedRef.current.includes(nodeId)) {
+            if (!expandedRef.current.includes(node.elementUuid)) {
                 // update fold status of item
-                toggleDirectories([nodeId]);
+                toggleDirectories([node.elementUuid]);
             }
         },
         [navigate, urlElementUuid, toggleDirectories]
     );
 
-    const handleIconClick = useCallback(
-        (nodeId: UUID) => {
-            onDirectoryUpdate(nodeId, expandedRef.current.includes(nodeId), false);
-            toggleDirectories([nodeId]);
-        },
-        [onDirectoryUpdate, toggleDirectories]
-    );
+    const handleIconClick = useCallback((nodeId: UUID) => toggleDirectories([nodeId]), [toggleDirectories]);
 
     useEffect(() => {
         if (currentPath.length === 0) {
             return;
         }
-        if (currentPath[0].elementUuid !== treeViewUuid) {
+        if (currentPath[0].elementUuid !== root.elementUuid) {
             return;
         }
         ensureInOutExpansion(currentPath.map((n) => n.elementUuid));
-    }, [currentPath, ensureInOutExpansion, treeViewUuid]);
+    }, [currentPath, ensureInOutExpansion, root.elementUuid]);
 
     return (
         <SimpleTreeView
             expandedItems={expanded}
-            selectedItems={selectedDirectory ? selectedDirectory.elementUuid : null}
+            selectedItems={currentPath.at(-1)?.elementUuid ?? null}
             slotProps={
                 {
                     collapseIcon: { sx: styles.icon },
@@ -121,14 +102,13 @@ export default function DirectoryTreeView({
                 } as SimpleTreeViewSlotProps
             }
         >
-            {mapDataRef.current?.[treeViewUuid] && (
-                <CustomTreeItem
-                    node={mapDataRef.current[treeViewUuid]}
-                    onExpand={handleIconClick}
-                    onSelect={handleLabelClick}
-                    onContextMenu={onContextMenu}
-                />
-            )}
+            <CustomTreeItem
+                node={root}
+                expanded={expanded}
+                onExpand={handleIconClick}
+                onSelect={handleLabelClick}
+                onContextMenu={onContextMenu}
+            />
         </SimpleTreeView>
     );
 }
