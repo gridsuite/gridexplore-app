@@ -7,14 +7,7 @@
 
 import { MouseEvent as ReactMouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
-import { useNavigate } from 'react-router';
-import {
-    type ElementAttributes,
-    ElementType,
-    type MuiStyles,
-    snackWithFallback,
-    useSnackMessage,
-} from '@gridsuite/commons-ui';
+import { type ElementAttributes, ElementType, type MuiStyles } from '@gridsuite/commons-ui';
 import type { UUID } from 'node:crypto';
 import { Box, type BoxProps, type PopoverOrigin, type PopoverPosition, type PopoverReference } from '@mui/material';
 import { setActiveDirectory, setSearchedElement } from '../redux/actions';
@@ -49,8 +42,6 @@ const styles = {
 
 export default function TreeViewsContainer() {
     const dispatch = useDispatch();
-    const navigate = useNavigate();
-    const { snackError } = useSnackMessage();
 
     const [openDialog, setOpenDialog] = useState(constants.DialogsId.NONE);
     const [DOMFocusedDirectory, setDOMFocusedDirectory] = useState<ParentNode | null>(null);
@@ -61,7 +52,7 @@ export default function TreeViewsContainer() {
 
     const { currentData: rootDirectories, error: rootDirectoriesError } = useGetRootDirectoriesQuery();
     const urlElementUuid = useUrlElementUuid();
-    const { data: urlElementPath, error: urlElementPathError } = useUrlElementPath();
+    const { data: urlElementPath } = useUrlElementPath();
 
     useDirectoryNotifications();
     useExportNotification();
@@ -144,14 +135,6 @@ export default function TreeViewsContainer() {
             console.warn(`Could not fetch roots ${rootDirectoriesError.message}`);
         }
     }, [rootDirectoriesError]);
-
-    useEffect(() => {
-        if (urlElementPathError) {
-            // unknown element, or deleted (possibly by someone else)
-            snackWithFallback(snackError, urlElementPathError, { headerId: 'pathRetrievingError' });
-            navigate('/', { replace: true });
-        }
-    }, [urlElementPathError, snackError, navigate]);
 
     // Deep-link / search result pointing at an element (not a directory): highlight it in its directory.
     const highlightedUuidRef = useRef<UUID | undefined>(undefined);

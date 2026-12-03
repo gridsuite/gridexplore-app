@@ -6,7 +6,7 @@
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import { Provider } from 'react-redux';
 import {
     type ElementAttributes,
@@ -22,6 +22,8 @@ import { exploreApi, useGetDirectoryElementsQuery, useGetRootDirectoriesQuery } 
 import { store } from '../redux/store';
 
 let mockNotify: (event: MessageEvent) => void = () => {};
+const mockSnackError = jest.fn();
+let currentLocation = '';
 
 jest.mock('uuid', () => ({ v4: () => '00000000-0000-0000-0000-000000000000' }));
 jest.mock('@gridsuite/commons-ui', () => ({
@@ -29,7 +31,7 @@ jest.mock('@gridsuite/commons-ui', () => ({
     fetchDirectoryContent: jest.fn(),
     fetchDirectoryElementPath: jest.fn(),
     fetchRootFolders: jest.fn(),
-    useSnackMessage: () => ({ snackError: jest.fn(), snackWarning: jest.fn() }),
+    useSnackMessage: () => ({ snackError: mockSnackError, snackWarning: jest.fn() }),
     useNotificationsListener: (_key: string, { listenerCallbackMessage }: { listenerCallbackMessage: any }) => {
         mockNotify = listenerCallbackMessage;
     },
@@ -50,6 +52,7 @@ function Probe() {
     useGetDirectoryElementsQuery(DISPLAYED); // e.g. an expanded tree node
     useUrlElementPath(); // e.g. the breadcrumbs
     useGetRootDirectoriesQuery(); // the tree
+    currentLocation = useLocation().pathname;
     return null;
 }
 
@@ -108,6 +111,7 @@ describe('useDirectoryNotifications', () => {
         fetchPathMock.mockResolvedValue([]);
         fetchRootsMock.mockReset();
         fetchRootsMock.mockResolvedValue([]);
+        mockSnackError.mockReset();
     });
 
     afterEach(() => {
@@ -187,5 +191,57 @@ describe('useDirectoryNotifications', () => {
         );
         await settle();
         expect(fetchRootsMock).toHaveBeenCalledTimes(3);
+    });
+    it('navigates silently to the notifying ancestor when the selected directory was deleted', async () => {
+        const selected = 'selected' as UUID;
+        store.dispatch(
+            exploreApi.util.upsertQueryData('getPath', selected, [dir(DISPLAYED), dir(selected, DISPLAYED)])
+        );
+        fetchPathMock.mockImplementation(async (uuid) =>
+            uuid === selected ? Promise.reject(new Error('404')) : [dir(DISPLAYED)]
+        );
+        await render(`/elements/${selected}`);
+
+        await act(async () => mockNotify(directoriesNotification([DISPLAYED]))); // `selected` deleted
+        await settle();
+
+        expect(currentLocation).toBe(`/elements/${DISPLAYED}`);
+        expect(mockSnackError).not.toHaveBeenCalled();
+    });
+
+    it('navigates to the roots when a root of the path is deleted', async () => {
+        const selected = 'selected' as UUID;
+        store.dispatch(
+            exploreApi.util.upsertQueryData('getPath', selected, [dir(DISPLAYED), dir(selected, DISPLAYED)])
+        );
+        await render(`/elements/${selected}`);
+
+        await act(async () =>
+            mockNotify(directoriesNotification([DISPLAYED], { isRoot: true, notificationType: 'DELETE_DIRECTORY' }))
+        );
+        await settle();
+
+        expect(currentLocation).toBe('/');
+        expect(mockSnackError).not.toHaveBeenCalled();
+    });
+
+    it('navigates to the roots when the selected root itself is deleted', async () => {
+        store.dispatch(exploreApi.util.upsertQueryData('getPath', DISPLAYED, [dir(DISPLAYED)]));
+        await render(`/elements/${DISPLAYED}`);
+
+        await act(async () =>
+            mockNotify(directoriesNotification([DISPLAYED], { isRoot: true, notificationType: 'DELETE_DIRECTORY' }))
+        );
+        await settle();
+
+        expect(currentLocation).toBe('/');
+    });
+
+    it('reports an unknown element of the URL and navigates to the roots', async () => {
+        fetchPathMock.mockRejectedValue(new Error('404'));
+        await render('/elements/unknown');
+
+        expect(currentLocation).toBe('/');
+        expect(mockSnackError).toHaveBeenCalledTimes(1);
     });
 });

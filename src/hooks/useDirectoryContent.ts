@@ -14,6 +14,7 @@ import { AppState, UploadingElement } from '../redux/types';
 import { setUploadingElements } from '../redux/actions';
 import { useGetDirectoryElementsQuery, useGetElementsMetadataQuery } from '../redux/explore-api';
 import { useSelectedDirectory } from './use-selected-directory';
+import { sortByElementName } from '../utils/element-utils';
 
 const isUploadedIn = (uploading: UploadingElement, elements: ElementAttributes[]) =>
     elements.some((e) => e.elementName === uploading.elementName && e.type === uploading.type);
@@ -57,9 +58,7 @@ const useCurrentChildren = () => {
         if (ghosts.length === 0) {
             return elements;
         }
-        return [...elements, ...(ghosts as unknown as ElementAttributes[])].sort((a, b) =>
-            a.elementName.localeCompare(b.elementName)
-        );
+        return sortByElementName([...elements, ...(ghosts as unknown as ElementAttributes[])]);
     }, [elements, uploadingInDirectory]);
 
     return {
