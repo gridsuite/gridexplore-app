@@ -25,6 +25,10 @@ const run = async <T>(fetcher: () => Promise<T>) => {
     }
 };
 
+// The server doesn't send parentUuid: it is filled in from where the elements are fetched.
+const withParent = (elements: ElementAttributes[], parentUuid: UUID | null) =>
+    elements.map((element) => ({ ...element, parentUuid }));
+
 /**
  * Directory data is server state: it lives in this cache, refreshed by the directory notifications
  * (see use-directory-notifications). An invalidated query is refetched if displayed, dropped otherwise.
@@ -35,15 +39,24 @@ export const exploreApi = createApi({
     tagTypes: ['RootDirectories', 'DirectoryElements', 'ElementPath'],
     endpoints: (build) => ({
         getRootDirectories: build.query<ElementAttributes[], void>({
-            queryFn: () => run(async () => sortByElementName(await fetchRootFolders([]))),
+            queryFn: () => run(async () => withParent(sortByElementName(await fetchRootFolders([])), null)),
             providesTags: ['RootDirectories'],
         }),
         getDirectoryElements: build.query<ElementAttributes[], UUID>({
-            queryFn: (directoryUuid) => run(async () => sortByElementName(await fetchDirectoryContent(directoryUuid))),
+            queryFn: (directoryUuid) =>
+                run(async () =>
+                    withParent(sortByElementName(await fetchDirectoryContent(directoryUuid)), directoryUuid)
+                ),
             providesTags: (_result, _error, directoryUuid) => [{ type: 'DirectoryElements', id: directoryUuid }],
         }),
         getPath: build.query<ElementAttributes[], UUID>({
-            queryFn: (elementUuid) => run(() => fetchDirectoryElementPath(elementUuid)),
+            queryFn: (elementUuid) =>
+                run(async () =>
+                    (await fetchDirectoryElementPath(elementUuid)).map((element, index, path) => ({
+                        ...element,
+                        parentUuid: path[index - 1]?.elementUuid ?? null,
+                    }))
+                ),
             providesTags: (_result, _error, elementUuid) => [{ type: 'ElementPath', id: elementUuid }],
         }),
         /**
