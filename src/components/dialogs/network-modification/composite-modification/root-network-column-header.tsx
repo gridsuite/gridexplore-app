@@ -43,21 +43,23 @@ export default function RootNetworkColumnHeader({
 }
 
 interface DeleteSelectedRootNetworksHeaderProps {
-    selectedTags: string[];
+    onDelete: () => void;
+    isDisabled: boolean;
 }
 
-export function DeleteSelectedRootNetworksHeader({ selectedTags }: Readonly<DeleteSelectedRootNetworksHeaderProps>) {
+export function DeleteSelectedRootNetworksHeader({
+    onDelete,
+    isDisabled = false,
+}: Readonly<DeleteSelectedRootNetworksHeaderProps>) {
     const intl = useIntl();
     return (
         <Box sx={styles.container}>
             <IconButton
                 size="small"
                 sx={styles.deleteButton}
-                // TODO remove the selected root networks once the backend allows it
-                onClick={() => {
-                    console.log('Delete selected root networks', selectedTags);
-                }}
+                onClick={onDelete}
                 aria-label={intl.formatMessage({ id: 'delete' })}
+                disabled={isDisabled}
             >
                 <Delete fontSize="small" />
             </IconButton>
