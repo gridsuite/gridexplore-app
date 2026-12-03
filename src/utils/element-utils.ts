@@ -21,9 +21,6 @@ export function isElementShared(element: ElementAttributes): boolean {
     return getSharingLinksCount(element) > 0;
 }
 
-/**
- * Elements sorted by name, in a new array.
- */
 export function sortByElementName<T extends Pick<ElementAttributes, 'elementName'>>(elements: T[]): T[] {
     return [...elements].sort((a, b) => a.elementName.localeCompare(b.elementName));
 }

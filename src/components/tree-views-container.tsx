@@ -136,11 +136,11 @@ export default function TreeViewsContainer() {
         }
     }, [rootDirectoriesError]);
 
-    // Deep-link / search result pointing at an element (not a directory): highlight it in its directory.
+    // An element (not a directory) in the URL is highlighted in its directory.
     const highlightedUuidRef = useRef<UUID | undefined>(undefined);
     useEffect(() => {
         if (highlightedUuidRef.current !== urlElementUuid) {
-            highlightedUuidRef.current = undefined; // the URL targets something else: highlight again when back
+            highlightedUuidRef.current = undefined;
         }
         const lastElement = urlElementPath?.at(-1);
         if (!urlElementUuid || !urlElementPath || lastElement?.elementUuid !== urlElementUuid) {
@@ -164,7 +164,6 @@ export default function TreeViewsContainer() {
         dispatch(setSearchedElement(elementToHighlight));
     }, [urlElementPath, urlElementUuid, dispatch]);
 
-    // Scroll the selected directory into view.
     const selectedDirectoryUuid = urlElementPath?.findLast((e) => e.type === ElementType.DIRECTORY)?.elementUuid;
     useEffect(() => {
         if (!selectedDirectoryUuid) {

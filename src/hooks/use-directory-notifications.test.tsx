@@ -115,10 +115,10 @@ describe('useDirectoryNotifications', () => {
     });
 
     it('refetches the path of the selection only when one of its ancestors changed', async () => {
-        await notify(SELECTED); // e.g. an element added in the selected directory
+        await notify(SELECTED);
         expect(callsFor(fetchDirectoryElementPath)).toBe(0);
 
-        await notify(ROOT, { isRoot: true }); // e.g. the selected directory renamed
+        await notify(ROOT, { isRoot: true });
         expect(callsFor(fetchDirectoryElementPath)).toBe(1);
     });
 });

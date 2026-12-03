@@ -122,7 +122,7 @@ const projectConfig = [
             curly: 'error',
             'no-console': 'off',
             'no-plusplus': ['error', { allowForLoopAfterthoughts: true }],
-            // `void promise;` marks a promise as deliberately not awaited (e.g. react-router's navigate)
+            // `void promise;` marks a promise as deliberately not awaited
             'no-void': ['error', { allowAsStatement: true }],
 
             // React rules

@@ -11,7 +11,7 @@ import { type ElementAttributes, ElementType } from '@gridsuite/commons-ui';
 import type { UUID } from 'node:crypto';
 import { useGetDirectoryElementsQuery, useGetPathQuery, useGetRootDirectoriesQuery } from '../redux/explore-api';
 
-/** The URL is the single source of truth for the selection: `/elements/:uuid` (a directory or an element). */
+/** The selection is the URL's `/elements/:uuid` (a directory or an element). */
 export function useUrlElementUuid(): UUID | undefined {
     return useMatch('/elements/:uuid')?.params.uuid as UUID | undefined;
 }
@@ -20,7 +20,6 @@ export function useUrlElementUuid(): UUID | undefined {
 export function useUrlElementPath() {
     const elementUuid = useUrlElementUuid();
     const { currentData, error } = useGetPathQuery(elementUuid ?? skipToken);
-    // `currentData` (not `data`): `data` would be the previous element's path while switching
     return { data: currentData, error };
 }
 
@@ -32,8 +31,8 @@ export function useCurrentPath(): ElementAttributes[] {
 
 /**
  * The selected directory: the last directory of the URL element path.
- * Its attributes come from its parent's listing (or the roots), as the path endpoint doesn't carry the
- * user's permissions. Both queries are shared with the tree, so this costs no extra request.
+ * Its attributes come from its parent's listing (or the roots): the path endpoint doesn't carry the
+ * user's permissions.
  */
 export function useSelectedDirectory(): ElementAttributes | null {
     const currentPath = useCurrentPath();

@@ -254,8 +254,6 @@ export default function DirectoryContent() {
         updateCheckedRows();
     }, [childrenMetadata, updateCheckedRows]); // this will change after switching selectedDirectory
 
-    // While loading, the table stays mounted with AG Grid's loading overlay:
-    // switching folders doesn't unmount/remount the grid and the toolbar, so nothing flashes.
     const isEmptyDirectory = !isLoading && rows?.length === 0;
     const showsTable = !!selectedDirectory && !isEmptyDirectory && (isLoading || !!rows);
 

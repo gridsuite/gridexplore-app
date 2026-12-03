@@ -35,7 +35,7 @@ function fetchUsersIdentitiesWithFallback(elements: ElementAttributes[]) {
     if (unknown.length === 0) {
         return Promise.resolve(undefined);
     }
-    // On failure, nothing is cached: names fall back to the user ids (see getName) and are fetched again next time
+    // on failure nothing is cached: ids are displayed and fetched again next time
     return fetchUsersIdentities(unknown.map((e) => e.elementUuid)).catch(() => undefined);
 }
 

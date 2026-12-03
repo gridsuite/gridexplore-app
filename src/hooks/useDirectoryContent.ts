@@ -25,7 +25,6 @@ const isUploadedIn = (uploading: UploadingElement, elements: ElementAttributes[]
 const useCurrentChildren = () => {
     const dispatch = useDispatch();
     const selectedDirectory = useSelectedDirectory();
-    // `currentData` (not `data`): `data` would be the previous directory's while switching
     const {
         currentData: content,
         fulfilledTimeStamp,
@@ -82,9 +81,7 @@ export const useDirectoryContent = () => {
         rows: currentChildren,
         isContentPending,
     } = useCurrentChildren();
-    // Cached alongside the directory content: browsing back to a visited directory doesn't refetch it.
-    // `data` (not `currentData`): the last metadata, kept while it is refreshed. Labels are looked up by element:
-    // another directory's metadata matches no row.
+    // `data`: the previous metadata is kept while refreshing (rows are matched by element).
     const { data: childrenMetadata = NO_METADATA, isError: isMetadataError } = useGetElementsMetadataQuery(
         directoryUuid && elementsFetchedAt && elements?.length
             ? { directoryUuid, elementsFetchedAt, elements }

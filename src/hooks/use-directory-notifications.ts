@@ -22,14 +22,14 @@ import { useUrlElementPath, useUrlElementUuid } from './use-selected-directory';
 
 type Tags = Parameters<typeof exploreApi.util.invalidateTags>[0];
 
-/** Notifications of a change in the roots list (a change inside a root is an UPDATE_DIRECTORY, as for any directory). */
+/** Notifications changing the roots list */
 const ROOTS_LIST_CHANGES = new Set([
     NotificationType.ADD_DIRECTORY,
     NotificationType.DELETE_DIRECTORY,
     NotificationType.UPDATE_ROOT_DIRECTORY,
 ]);
 
-/** Cached data made stale by a notification. Only the displayed queries are refetched, the others are dropped. */
+/** Cached data made stale by a notification */
 function getStaleTags(type: NotificationType, directories: DirectoryInfos[]): Tags {
     return directories.flatMap(({ uuid, isRoot }): Tags => [
         ...(isRoot && ROOTS_LIST_CHANGES.has(type) ? (['RootDirectories'] as const) : []),
@@ -133,8 +133,7 @@ export function useDirectoryNotifications() {
             const state = store.getState();
             const getCachedPath = (elementUuid: UUID) =>
                 exploreApi.endpoints.getPath.select(elementUuid)(state).data ?? [];
-            // Paths cached for other elements (visited earlier, not displayed) are dropped when affected:
-            // they'll be fetched again if the element is visited again, instead of showing a stale path.
+            // other cached paths affected by the notification
             const staleCachedPaths = exploreApi.util
                 .selectCachedArgsForQuery(state, 'getPath')
                 .filter((uuid) => uuid !== urlElementUuid && getPathChange(type, directories, getCachedPath(uuid)))
@@ -155,7 +154,7 @@ export function useDirectoryNotifications() {
         [dispatch, store, navigate, snackError, snackWarning, urlElementUuid, expectPathChange]
     );
 
-    // Notifications may have been missed while disconnected: refresh everything displayed.
+    // notifications may have been missed while disconnected
     const onReopen = useCallback(
         () => dispatch(exploreApi.util.invalidateTags(['RootDirectories', 'DirectoryElements', 'ElementPath'])),
         [dispatch]

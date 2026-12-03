@@ -59,10 +59,7 @@ export const exploreApi = createApi({
                 ),
             providesTags: (_result, _error, elementUuid) => [{ type: 'ElementPath', id: elementUuid }],
         }),
-        /**
-         * Metadata of a directory's elements, fetched once per elements fetch (identified by its timestamp),
-         * never when the elements come from the cache. No tag: it follows the elements refetches.
-         */
+        // Metadata of a directory's elements, fetched once per elements fetch (identified by its timestamp)
         getElementsMetadata: build.query<
             Record<UUID, ElementAttributes>,
             { directoryUuid: UUID; elementsFetchedAt: number; elements: ElementAttributes[] }
@@ -104,11 +101,7 @@ const buildPath = (
     return parentPath && [...parentPath, element];
 };
 
-/**
- * Fills in the path of an element about to be selected from the cached directory listings, so that the selection
- * doesn't wait for a path request. A directory displayed in the tree has all its ancestors expanded, so their
- * listings are cached. If one isn't, the path is left to be fetched.
- */
+// Caches the path of an element from the cached directory listings, when its ancestors' listings are all cached
 export const prefillElementPath =
     (element: ElementAttributes): ThunkAction<void, ExploreApiState, unknown, UnknownAction> =>
     (dispatch, getState) => {

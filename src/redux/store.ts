@@ -26,7 +26,6 @@ const createRootReducer =
 
 export const store = configureStore({
     reducer: createRootReducer(reducer),
-    // as with the former legacy store, the app state isn't checked
     middleware: (getDefaultMiddleware) =>
         getDefaultMiddleware({ serializableCheck: false, immutableCheck: false }).concat(exploreApi.middleware),
 });

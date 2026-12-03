@@ -29,7 +29,7 @@ const CustomTreeItem = forwardRef(function CustomTreeItemInner(props: CustomTree
     const { node, expanded, onExpand, onSelect, onContextMenu } = props;
     const activeDirectory = useSelector((state: AppState) => state.activeDirectory);
 
-    // Only an expanded node's query is active: it's the only one fetched, and refetched on notification.
+    // only expanded nodes fetch their content
     const isExpanded = expanded.includes(node.elementUuid);
     const { currentData: content } = useGetDirectoryElementsQuery(isExpanded ? node.elementUuid : skipToken);
     const subdirectories = useMemo(() => content?.filter((e) => e.type === ElementType.DIRECTORY), [content]);
@@ -37,7 +37,7 @@ const CustomTreeItem = forwardRef(function CustomTreeItemInner(props: CustomTree
     const isMenuOpen = activeDirectory === node.elementUuid;
     const { value: hover, setTrue: enableHover, setFalse: disableHover, setValue: setHover } = useStateBoolean(false);
     const [isLinkCopied, setIsLinkCopied] = useState<boolean>(false);
-    // fresher than the count from the parent's listing when this node's content is displayed
+    // the loaded content is more up to date than the count from the parent's listing
     const hasSubdirectories = subdirectories ? subdirectories.length > 0 : node.subdirectoriesCount > 0;
 
     const handleExpansionClick = useCallback<MouseEventHandler>(
