@@ -9,7 +9,6 @@ import {
     backendFetch,
     backendFetchJson,
     backendFetchText,
-    ElementAttributes,
     ElementType,
     fetchElementNames,
     fetchEnv,
@@ -180,23 +179,6 @@ export function moveElementsToDirectory(elementsUuids: UUID[], targetDirectoryUu
             'Content-Type': 'application/json',
         },
         body: JSON.stringify(elementsUuids),
-    });
-}
-
-export function updateElement(elementUuid: UUID, elementType: ElementType, element: Partial<ElementAttributes>) {
-    console.info(`Updating element info for ${elementUuid}`);
-    const updateElementUrl = `${PREFIX_EXPLORE_SERVER_QUERIES}/v1/explore/elements/${elementUuid}`;
-    const elementToUpdate: Partial<ElementAttributes> = element;
-    if (elementType === ElementType.MODIFICATION) {
-        elementToUpdate.elementUuid = elementUuid;
-    }
-    return backendFetch(updateElementUrl, {
-        method: 'put',
-        headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(elementToUpdate),
     });
 }
 
