@@ -69,7 +69,7 @@ export default function DirectoryTreeView({ root, onContextMenu }: Readonly<Dire
     const handleLabelClick = useCallback(
         (node: ElementAttributes) => {
             if (urlElementUuid !== node.elementUuid) {
-                navigate(`/elements/${node.elementUuid}`);
+                void navigate(`/elements/${node.elementUuid}`);
             }
             if (!expandedRef.current.includes(node.elementUuid)) {
                 // update fold status of item

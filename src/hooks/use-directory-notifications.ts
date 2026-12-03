@@ -86,10 +86,10 @@ function useUrlElementPathRecovery(urlElementUuid: UUID | undefined) {
         const fallback = fallbackRef.current;
         fallbackRef.current = undefined;
         if (fallback?.elementUuid === urlElementUuid) {
-            navigate(`/elements/${fallback.ancestorUuid}`, { replace: true });
+            void navigate(`/elements/${fallback.ancestorUuid}`, { replace: true });
         } else {
             snackWithFallback(snackError, error, { headerId: 'pathRetrievingError' });
-            navigate('/', { replace: true });
+            void navigate('/', { replace: true });
         }
     }, [error, urlElementUuid, snackError, navigate]);
 
@@ -146,7 +146,7 @@ export function useDirectoryNotifications() {
             }
             const pathChange = getPathChange(type, directories, getCachedPath(urlElementUuid));
             if (pathChange?.kind === 'rootDeleted') {
-                navigate('/', { replace: true });
+                void navigate('/', { replace: true });
             } else if (pathChange?.kind === 'changed') {
                 expectPathChange(urlElementUuid, pathChange.ancestorUuid);
                 dispatch(exploreApi.util.invalidateTags([{ type: 'ElementPath', id: urlElementUuid }]));
