@@ -111,6 +111,6 @@ export const prefillElementPath =
         }
         const path = buildPath(element, selectCachedDirectoryElements(state));
         if (path) {
-            dispatch(exploreApi.util.upsertQueryData('getPath', element.elementUuid, path));
+            void dispatch(exploreApi.util.upsertQueryData('getPath', element.elementUuid, path));
         }
     };
