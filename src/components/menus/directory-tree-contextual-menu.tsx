@@ -19,9 +19,12 @@ import {
     Settings as SettingsIcon,
 } from '@mui/icons-material';
 import {
+    CommonContextualMenu,
+    CommonContextualMenuProps,
     ElementAttributes,
     ElementType,
     FilterCreationDialog,
+    MenuItemType,
     PARAM_DEVELOPER_MODE,
     PARAM_LANGUAGE,
     snackWithFallback,
@@ -29,7 +32,6 @@ import {
     updateElement,
     useSnackMessage,
 } from '@gridsuite/commons-ui';
-import { CommonContextualMenu, CommonContextualMenuProps, MenuItemType } from '@gridsuite/commons-ui';
 import type { UUID } from 'node:crypto';
 import CreateStudyForm from '../dialogs/create-study-dialog/create-study-dialog';
 import CreateDirectoryDialog from '../dialogs/create-directory-dialog';

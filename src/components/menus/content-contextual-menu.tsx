@@ -26,9 +26,12 @@ import {
     TableView as TableViewIcon,
 } from '@mui/icons-material';
 import {
+    CommonContextualMenu,
+    CommonContextualMenuProps,
     ElementAttributes,
     ElementType,
     FilterCreationDialog,
+    MenuItemType,
     PARAM_DEVELOPER_MODE,
     PARAM_LANGUAGE,
     snackWithFallback,
@@ -36,7 +39,6 @@ import {
     updateElement,
     useSnackMessage,
 } from '@gridsuite/commons-ui';
-import { CommonContextualMenu, CommonContextualMenuProps, MenuItemType } from '@gridsuite/commons-ui';
 import RenameDialog from '../dialogs/rename-dialog';
 import DeleteDialog from '../dialogs/delete-dialog';
 import CreateStudyDialog from '../dialogs/create-study-dialog/create-study-dialog';
