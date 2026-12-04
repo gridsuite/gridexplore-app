@@ -19,13 +19,17 @@ import {
     Settings as SettingsIcon,
 } from '@mui/icons-material';
 import {
+    CommonContextualMenu,
+    CommonContextualMenuProps,
     ElementAttributes,
     ElementType,
     FilterCreationDialog,
+    MenuItemType,
     PARAM_DEVELOPER_MODE,
     PARAM_LANGUAGE,
     snackWithFallback,
     TreeViewFinderNodeProps,
+    updateElement,
     useSnackMessage,
 } from '@gridsuite/commons-ui';
 import type { UUID } from 'node:crypto';
@@ -40,10 +44,8 @@ import {
     insertDirectory,
     insertRootDirectory,
     moveElementsToDirectory,
-    updateElement,
 } from '../../utils/rest-api';
 
-import CommonContextualMenu, { CommonContextualMenuProps, MenuItemType } from './common-contextual-menu';
 import { useDeferredFetch } from '../../utils/custom-hooks';
 import ExplicitNamingCreationDialog from '../dialogs/contingency-list/explicit-naming/explicit-naming-creation-dialog';
 import CreateCaseDialog from '../dialogs/create-case-dialog/create-case-dialog';
@@ -389,7 +391,7 @@ export default function DirectoryTreeContextualMenu(props: Readonly<DirectoryTre
                             currentName={directory.elementName}
                             open
                             onClick={(newName: string) =>
-                                renameCB(directory.elementUuid, ElementType.DIRECTORY, { elementName: newName })
+                                renameCB(directory.elementUuid, { elementName: newName }, ElementType.DIRECTORY)
                             }
                             onClose={handleCloseDialog}
                             title={intl.formatMessage({

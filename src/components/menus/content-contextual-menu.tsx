@@ -26,29 +26,26 @@ import {
     TableView as TableViewIcon,
 } from '@mui/icons-material';
 import {
+    CommonContextualMenu,
+    CommonContextualMenuProps,
     ElementAttributes,
     ElementType,
     FilterCreationDialog,
+    MenuItemType,
     PARAM_DEVELOPER_MODE,
     PARAM_LANGUAGE,
     snackWithFallback,
     TreeViewFinderNodeProps,
+    updateElement,
     useSnackMessage,
 } from '@gridsuite/commons-ui';
 import RenameDialog from '../dialogs/rename-dialog';
 import DeleteDialog from '../dialogs/delete-dialog';
 import CreateStudyDialog from '../dialogs/create-study-dialog/create-study-dialog';
 import { DialogsId } from '../../utils/UIconstants';
-import {
-    deleteElements,
-    duplicateElement,
-    exportStudy,
-    moveElementsToDirectory,
-    updateElement,
-} from '../../utils/rest-api';
+import { deleteElements, duplicateElement, exportStudy, moveElementsToDirectory } from '../../utils/rest-api';
 import { FilterType } from '../../utils/elementType';
 import { isElementShared } from '../../utils/element-utils';
-import CommonContextualMenu, { CommonContextualMenuProps, MenuItemType } from './common-contextual-menu';
 import { useDeferredFetch, useMultipleDeferredFetch } from '../../utils/custom-hooks';
 import MoveDialog from '../dialogs/move-dialog';
 import { extractFilenameFromContentDisposition, triggerDownload, useDownloadUtils } from '../utils/downloadUtils';
