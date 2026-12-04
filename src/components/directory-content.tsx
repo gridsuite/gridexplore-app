@@ -6,9 +6,9 @@
  */
 
 import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { Box, type BoxProps, Button, type ButtonProps, CircularProgress, useTheme } from '@mui/material';
+import { Box, type BoxProps, Button, type ButtonProps, useTheme } from '@mui/material';
 import {
     type ElementAttributes,
     type ItemSelectionForCopy,
@@ -23,6 +23,8 @@ import ContentContextualMenu from './menus/content-contextual-menu';
 import ContentToolbar from './toolbars/content-toolbar';
 import DirectoryTreeContextualMenu from './menus/directory-tree-contextual-menu';
 import { useDirectoryContent } from '../hooks/useDirectoryContent';
+import { useSelectedDirectory } from '../hooks/use-selected-directory';
+import { useGetRootDirectoriesQuery } from '../redux/explore-api';
 import {
     computeCheckedElements,
     type DirectoryContentGridContext,
@@ -34,29 +36,16 @@ import NoContentDirectory from './no-content-directory';
 import { CUSTOM_ROW_CLASS, DirectoryContentTable, type DirectoryContentTableProps } from './directory-content-table';
 import { useHighlightSearchedElement } from './search/use-highlight-searched-element';
 import EmptyDirectory, { type EmptyDirectoryProps } from './empty-directory';
-import { AppState } from '../redux/types';
 import DirectoryContentDialog, { type DirectoryContentDialogApi } from './directory-content-dialog';
 import { AnchorStatesType, defaultAnchorStates } from './menus/anchor-utils';
 
-const circularProgressSize = '70px';
+const NO_ROWS: ElementAttributes[] = [];
 
 const styles = {
     link: (theme) => ({
         color: theme.link.color,
         textDecoration: 'none',
     }),
-    circularProgressContainer: {
-        overflow: 'hidden',
-        display: 'flex',
-        flexDirection: 'row',
-        flexGrow: '1',
-        justifyContent: 'center',
-        textAlign: 'center',
-        marginTop: '100px',
-    },
-    centeredCircularProgress: {
-        alignSelf: 'center',
-    },
     highlightedElementAnimation: (theme) => ({
         '@keyframes highlighted-element': {
             'from, 24%': {
@@ -80,7 +69,6 @@ const styles = {
 } as const satisfies MuiStyles;
 
 export default function DirectoryContent() {
-    const treeData = useSelector((state: AppState) => state.treeData);
     const dispatch = useDispatch();
     const gridRef = useRef<AgGridReact<ElementAttributes> | null>(null);
     const [onGridReady, getRowStyle] = useHighlightSearchedElement(gridRef?.current?.api ?? null);
@@ -98,14 +86,14 @@ export default function DirectoryContent() {
         return broadcast;
     });
 
-    const selectedDirectory = useSelector((state: AppState) => state.selectedDirectory);
+    const selectedDirectory = useSelectedDirectory();
+    const { currentData: rootDirectories } = useGetRootDirectoriesQuery();
 
     const [activeElement, setActiveElement] = useState<ElementAttributes>();
-    const [isMissingDataAfterDirChange, setIsMissingDataAfterDirChange] = useState(true);
 
     const intl = useIntl();
     const theme = useTheme();
-    const [rows, childrenMetadata] = useDirectoryContent();
+    const [rows, childrenMetadata, isLoading] = useDirectoryContent();
     const [checkedRows, setCheckedRows] = useState<ElementAttributes[]>([]);
 
     /* Menu states */
@@ -256,42 +244,30 @@ export default function DirectoryContent() {
 
     useEffect(() => {
         if (selectedDirectory?.elementUuid) {
-            setIsMissingDataAfterDirChange(true);
             setCheckedRows([]);
         }
     }, [selectedDirectory?.elementUuid]);
 
     useEffect(() => {
-        setIsMissingDataAfterDirChange(false);
         // update checkedRows ElementAttributes objects if metadata changed
         // ex: when the user renames a selected element
         updateCheckedRows();
     }, [childrenMetadata, updateCheckedRows]); // this will change after switching selectedDirectory
 
-    const renderDirectoryContent = () => {
-        // Loading state - waiting for metadata
-        if (isMissingDataAfterDirChange) {
-            return (
-                <Box sx={styles.circularProgressContainer}>
-                    <CircularProgress
-                        size={circularProgressSize}
-                        color="inherit"
-                        sx={styles.centeredCircularProgress}
-                    />
-                </Box>
-            );
-        }
+    const isEmptyDirectory = !isLoading && rows?.length === 0;
+    const showsTable = !!selectedDirectory && !isEmptyDirectory && (isLoading || !!rows);
 
-        // No rows or directory selected
-        if (!rows || !selectedDirectory) {
-            if (treeData.rootDirectories.length === 0 && treeData.initialized) {
+    const renderDirectoryContent = () => {
+        // No directory selected
+        if (!selectedDirectory || (!rows && !isLoading)) {
+            if (rootDirectories?.length === 0) {
                 return <NoContentDirectory handleOpenDialog={handleOpenDialog} />;
             }
             return undefined;
         }
 
         // Empty directory then render a specific content
-        if (rows.length === 0) {
+        if (isEmptyDirectory) {
             return <EmptyDirectory onCreateElementButtonClick={handleEmptyDirectoryClick} />;
         }
 
@@ -299,7 +275,8 @@ export default function DirectoryContent() {
         return (
             <DirectoryContentTable
                 gridRef={gridRef}
-                rows={rows}
+                rows={rows ?? NO_ROWS}
+                loading={isLoading}
                 handleCellContextualMenu={onCellContextMenu}
                 handleRowSelected={updateCheckedRows}
                 handleCellClick={handleCellClick}
@@ -316,7 +293,7 @@ export default function DirectoryContent() {
             {
                 // ContentToolbar needs to be outside the DirectoryContentTable container otherwise it
                 // creates a visual offset rendering the last elements of a full table inaccessible
-                rows && rows.length > 0 && (
+                showsTable && (
                     <Box
                         sx={[
                             {

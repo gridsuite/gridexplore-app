@@ -5,13 +5,15 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { useSelector } from 'react-redux';
 import { Box, Breadcrumbs, emphasize, Link, Tooltip, Typography } from '@mui/material';
 import { FolderOpen as FolderOpenIcon } from '@mui/icons-material';
 import { type ElementAttributes, mergeSx, type MuiStyles } from '@gridsuite/commons-ui';
 import { MouseEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { AppState } from '../redux/types';
+import { useDispatch } from 'react-redux';
+import { useCurrentPath, useSelectedDirectory } from '../hooks/use-selected-directory';
+import { prefillElementPath } from '../redux/explore-api';
+import type { AppDispatch } from '../redux/store';
 
 const styles = {
     link: (theme) => ({
@@ -66,13 +68,17 @@ const styles = {
 
 export default function DirectoryBreadcrumbs() {
     const navigate = useNavigate();
+    const dispatch = useDispatch<AppDispatch>();
 
-    const selectedDirectory = useSelector((state: AppState) => state.selectedDirectory);
-    const currentPath = useSelector((state: AppState) => state.currentPath);
+    const selectedDirectory = useSelectedDirectory();
+    const currentPath = useCurrentPath();
 
     /* Handle User interactions */
     const handleSelect = (event: MouseEvent<HTMLElement>, dir: ElementAttributes | null) => {
         event.preventDefault();
+        if (dir !== null) {
+            dispatch(prefillElementPath(dir));
+        }
         // The URL is the single source of truth (selection/content handled in TreeViewsContainer).
         navigate(dir !== null ? `/elements/${dir.elementUuid}` : '/');
     };

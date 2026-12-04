@@ -5,14 +5,11 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 import { Box } from '@mui/material';
-import { useParams } from 'react-router';
 import TreeViewsContainer from './tree-views-container';
 import DirectoryBreadcrumbs from './directory-breadcrumbs';
 import DirectoryContent from './directory-content';
 
 export default function ExplorerLayout() {
-    const { uuid } = useParams<{ uuid?: string }>();
-
     return (
         <Box
             sx={{
@@ -29,7 +26,7 @@ export default function ExplorerLayout() {
                     overflow: 'auto',
                 }}
             >
-                <TreeViewsContainer sourceItemUuid={uuid} />
+                <TreeViewsContainer />
             </Box>
             <Box
                 sx={{

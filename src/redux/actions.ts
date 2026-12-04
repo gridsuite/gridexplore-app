@@ -13,17 +13,12 @@ export type AppActions =
     | ThemeAction
     | LanguageAction
     | ComputedLanguageAction
-    | CurrentChildrenAction
-    | SelectDirectoryAction
     | ActiveDirectoryAction
     | ItemSelectionForCopyAction
-    | CurrentPathAction
     | SetAppsAndUrlsAction
     | AddUploadingElementAction
     | SetUploadingElementsAction
     | RemoveUploadingElementAction
-    | DirectoryUpdatedAction
-    | TreeDataAction
     | SearchedElementAction
     | ReorderedColumnsAction
     | EnableDeveloperModeAction;
@@ -69,30 +64,6 @@ export function selectEnableDeveloperMode(isDeveloperMode: AppState['isDeveloper
     };
 }
 
-export const CURRENT_CHILDREN = 'CURRENT_CHILDREN';
-export type CurrentChildrenAction = Readonly<Action<typeof CURRENT_CHILDREN>> & {
-    currentChildren: AppState['currentChildren'];
-};
-
-export function setCurrentChildren(currentChildren: AppState['currentChildren']): CurrentChildrenAction {
-    return {
-        type: CURRENT_CHILDREN,
-        currentChildren,
-    };
-}
-
-export const SELECT_DIRECTORY = 'SELECT_DIRECTORY';
-export type SelectDirectoryAction = Readonly<Action<typeof SELECT_DIRECTORY>> & {
-    selectedDirectory: AppState['selectedDirectory'];
-};
-
-export function setSelectedDirectory(selectedDirectory: AppState['selectedDirectory']): SelectDirectoryAction {
-    return {
-        type: SELECT_DIRECTORY,
-        selectedDirectory,
-    };
-}
-
 export const ACTIVE_DIRECTORY = 'ACTIVE_DIRECTORY';
 export type ActiveDirectoryAction = Readonly<Action<typeof ACTIVE_DIRECTORY>> & {
     activeDirectory: AppState['activeDirectory'];
@@ -116,18 +87,6 @@ export function setItemSelectionForCopy(
     return {
         type: ITEM_SELECTION_FOR_COPY,
         itemSelectionForCopy: selectionForCopy,
-    };
-}
-
-export const CURRENT_PATH = 'CURRENT_PATH';
-export type CurrentPathAction = Readonly<Action<typeof CURRENT_PATH>> & {
-    currentPath: AppState['currentPath'];
-};
-
-export function setCurrentPath(path: AppState['currentPath']): CurrentPathAction {
-    return {
-        type: CURRENT_PATH,
-        currentPath: path,
     };
 }
 
@@ -172,27 +131,6 @@ export function removeUploadingElement(
     uploadingElement: AppState['uploadingElements'][number]
 ): RemoveUploadingElementAction {
     return { type: REMOVE_UPLOADING_ELEMENT, uploadingElement };
-}
-
-export const DIRECTORY_UPDATED = 'DIRECTORY_UPDATED';
-export type DirectoryUpdatedAction = Readonly<Action<typeof DIRECTORY_UPDATED>> & {
-    eventData: AppState['directoryUpdated']['eventData'];
-};
-
-export function directoryUpdated(eventData: AppState['directoryUpdated']['eventData']): DirectoryUpdatedAction {
-    return { type: DIRECTORY_UPDATED, eventData };
-}
-
-export const TREE_DATA = 'TREE_DATA';
-export type TreeDataAction = Readonly<Action<typeof TREE_DATA>> & {
-    treeData: AppState['treeData'];
-};
-
-export function setTreeData(treeData: AppState['treeData']): TreeDataAction {
-    return {
-        type: TREE_DATA,
-        treeData,
-    };
 }
 
 export const SEARCHED_ELEMENT = 'SEARCHED_ELEMENT';
