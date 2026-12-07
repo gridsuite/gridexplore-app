@@ -20,7 +20,7 @@ import { skipToken } from '@reduxjs/toolkit/query/react';
 import { DirectoryInfos, isExportCaseNotification, NotificationType } from '../utils/notificationType';
 import { exploreApi, useGetPathQuery } from '../redux/explore-api';
 import type { RootState } from '../redux/store';
-import { useUrlElementUuid } from './use-selected-directory';
+import { useSelection } from './use-selected-directory';
 
 type Tags = Parameters<typeof exploreApi.util.invalidateTags>[0];
 
@@ -62,7 +62,7 @@ const isElementGone = (error: unknown) =>
  */
 function useUrlElementPathRecovery() {
     const navigate = useNavigate();
-    const urlElementUuid = useUrlElementUuid();
+    const { urlElementUuid } = useSelection();
     const { snackError } = useSnackMessage();
     // `data`: the last path fetched, kept on error
     const { data: lastPath, error } = useGetPathQuery(urlElementUuid ?? skipToken);

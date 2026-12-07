@@ -23,7 +23,7 @@ import ContentContextualMenu from './menus/content-contextual-menu';
 import ContentToolbar from './toolbars/content-toolbar';
 import DirectoryTreeContextualMenu from './menus/directory-tree-contextual-menu';
 import { useDirectoryContent } from '../hooks/useDirectoryContent';
-import { useSelectedDirectory } from '../hooks/use-selected-directory';
+import { useSelection } from '../hooks/use-selected-directory';
 import { useGetRootDirectoriesQuery } from '../redux/explore-api';
 import {
     computeCheckedElements,
@@ -86,7 +86,7 @@ export default function DirectoryContent() {
         return broadcast;
     });
 
-    const selectedDirectory = useSelectedDirectory();
+    const { selectedDirectory } = useSelection();
     const { currentData: rootDirectories } = useGetRootDirectoriesQuery();
 
     const [activeElement, setActiveElement] = useState<ElementAttributes>();

@@ -14,7 +14,7 @@ import { useNavigate } from 'react-router';
 import { useDispatch } from 'react-redux';
 import { styles } from './treeview-utils';
 import CustomTreeItem from './custom-tree-item';
-import { useCurrentPath, useUrlElementUuid } from '../hooks/use-selected-directory';
+import { useSelection } from '../hooks/use-selected-directory';
 import { prefillElementPath } from '../redux/explore-api';
 import type { AppDispatch } from '../redux/store';
 
@@ -30,8 +30,7 @@ export interface DirectoryTreeViewProps {
 export default function DirectoryTreeView({ root, onContextMenu }: Readonly<DirectoryTreeViewProps>) {
     const navigate = useNavigate();
     const dispatch = useDispatch<AppDispatch>();
-    const urlElementUuid = useUrlElementUuid();
-    const currentPath = useCurrentPath();
+    const { urlElementUuid, currentPath } = useSelection();
     const [expanded, setExpanded] = useState<UUID[]>([]);
 
     const expandedRef = useRef<UUID[]>([]);

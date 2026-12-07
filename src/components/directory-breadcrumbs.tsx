@@ -11,7 +11,7 @@ import { type ElementAttributes, mergeSx, type MuiStyles } from '@gridsuite/comm
 import { MouseEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useDispatch } from 'react-redux';
-import { useCurrentPath, useSelectedDirectory } from '../hooks/use-selected-directory';
+import { useSelection } from '../hooks/use-selected-directory';
 import { prefillElementPath } from '../redux/explore-api';
 import type { AppDispatch } from '../redux/store';
 
@@ -70,8 +70,7 @@ export default function DirectoryBreadcrumbs() {
     const navigate = useNavigate();
     const dispatch = useDispatch<AppDispatch>();
 
-    const selectedDirectory = useSelectedDirectory();
-    const currentPath = useCurrentPath();
+    const { selectedDirectory, currentPath } = useSelection();
 
     /* Handle User interactions */
     const handleSelect = (event: MouseEvent<HTMLElement>, dir: ElementAttributes | null) => {

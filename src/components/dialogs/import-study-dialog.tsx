@@ -30,7 +30,7 @@ import { AppState, UploadingElement } from '../../redux/types';
 import { importStudy, insertDirectory } from '../../utils/rest-api';
 import { addUploadingElement, removeUploadingElement } from '../../redux/actions';
 import PrefilledNameInput from './commons/prefilled-name-input';
-import { useSelectedDirectory } from '../../hooks/use-selected-directory';
+import { useSelection } from '../../hooks/use-selected-directory';
 
 interface ImportStudyDialogProps {
     open: boolean;
@@ -47,7 +47,7 @@ export default function ImportStudyDialog({ open, onClose }: Readonly<ImportStud
     const intl = useIntl();
     const { snackError } = useSnackMessage();
     const dispatch = useDispatch();
-    const selectedDirectory = useSelectedDirectory();
+    const { selectedDirectory } = useSelection();
     const userId = useSelector((state: AppState) => state.user?.profile.sub);
 
     const schema: yup.ObjectSchema<ImportStudyFormData> = yup.object().shape({

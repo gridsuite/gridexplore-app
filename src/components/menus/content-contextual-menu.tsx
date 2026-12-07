@@ -54,7 +54,7 @@ import { AppState } from '../../redux/types';
 import CreateSpreadsheetCollectionDialog from '../dialogs/spreadsheet-collection-creation-dialog';
 import SharingLinksDialog from '../dialogs/sharing-links/sharing-links-dialog';
 import type { useDirectoryContent } from '../../hooks/useDirectoryContent';
-import { useSelectedDirectory } from '../../hooks/use-selected-directory';
+import { useSelection } from '../../hooks/use-selected-directory';
 
 interface ContentContextualMenuProps extends CommonContextualMenuProps {
     activeElement: ElementAttributes;
@@ -88,7 +88,7 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
 
     const { snackError, snackInfo } = useSnackMessage();
 
-    const selectedDirectory = useSelectedDirectory();
+    const { selectedDirectory } = useSelection();
     const [hideMenu, setHideMenu] = useState(false);
     const { downloadElements, handleConvertCases, stopCasesExports } = useDownloadUtils();
 

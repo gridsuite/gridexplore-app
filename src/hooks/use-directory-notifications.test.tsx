@@ -17,7 +17,7 @@ import {
 } from '@gridsuite/commons-ui';
 import type { UUID } from 'node:crypto';
 import { useDirectoryNotifications } from './use-directory-notifications';
-import { useUrlElementPath } from './use-selected-directory';
+import { useSelection } from './use-selected-directory';
 import { exploreApi, useGetDirectoryElementsQuery, useGetRootDirectoriesQuery } from '../redux/explore-api';
 import { store } from '../redux/store';
 
@@ -44,7 +44,7 @@ function Probe() {
     useDirectoryNotifications();
     useGetRootDirectoriesQuery();
     useGetDirectoryElementsQuery(ROOT);
-    useUrlElementPath();
+    useSelection();
     return null;
 }
 

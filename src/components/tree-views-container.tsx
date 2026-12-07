@@ -18,7 +18,7 @@ import { ElementAttributesES } from '../redux/types';
 import { useExportNotification } from '../hooks/use-export-notification';
 import { useDirectoryNotifications } from '../hooks/use-directory-notifications';
 import { useGetRootDirectoriesQuery } from '../redux/explore-api';
-import { useUrlElementPath, useUrlElementUuid } from '../hooks/use-selected-directory';
+import { useSelection } from '../hooks/use-selected-directory';
 
 const initialMousePosition = {
     mouseX: null,
@@ -51,8 +51,7 @@ export default function TreeViewsContainer() {
     const [menuDirectory, setMenuDirectory] = useState<ElementAttributes | null>(null);
 
     const { currentData: rootDirectories, error: rootDirectoriesError } = useGetRootDirectoriesQuery();
-    const urlElementUuid = useUrlElementUuid();
-    const { data: urlElementPath } = useUrlElementPath();
+    const { urlElementUuid, urlElementPath } = useSelection();
 
     useDirectoryNotifications();
     useExportNotification();

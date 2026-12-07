@@ -13,7 +13,7 @@ import type { UUID } from 'node:crypto';
 import { AppState, UploadingElement } from '../redux/types';
 import { setUploadingElements } from '../redux/actions';
 import { useGetDirectoryElementsQuery, useGetElementsMetadataQuery } from '../redux/explore-api';
-import { useSelectedDirectory } from './use-selected-directory';
+import { useSelection } from './use-selected-directory';
 import { sortByElementName } from '../utils/element-utils';
 
 const isListedIn = (uploadingElement: UploadingElement, elements: ElementAttributes[]) =>
@@ -24,7 +24,7 @@ const isListedIn = (uploadingElement: UploadingElement, elements: ElementAttribu
  */
 const useCurrentChildren = () => {
     const dispatch = useDispatch();
-    const selectedDirectory = useSelectedDirectory();
+    const { selectedDirectory } = useSelection();
     const {
         currentData: directoryElements,
         fulfilledTimeStamp,

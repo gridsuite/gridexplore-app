@@ -13,7 +13,7 @@ import { SearchItem } from './search-item';
 import { ElementAttributesES } from '../../redux/types';
 import { SearchBarRenderInput } from './search-bar-render-input';
 import { SearchBarPaperDisplayedElementWarning } from './search-bar-displayed-element-warning';
-import { useSelectedDirectory } from '../../hooks/use-selected-directory';
+import { useSelection } from '../../hooks/use-selected-directory';
 
 export interface SearchBarProps {
     inputRef: RefObject<TextFieldProps>;
@@ -21,7 +21,7 @@ export interface SearchBarProps {
 
 export function SearchBar({ inputRef }: Readonly<SearchBarProps>) {
     const navigate = useNavigate();
-    const selectedDirectory = useSelectedDirectory();
+    const { selectedDirectory } = useSelection();
 
     const fetchElementsPageable: (newSearchTerm: string) => Promise<Paginated<ElementAttributesES>> = useCallback(
         (newSearchTerm) => searchElementsInfos(newSearchTerm, selectedDirectory?.elementUuid),
