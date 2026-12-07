@@ -21,7 +21,7 @@ export type CustomTreeItemProps = {
     node: ElementAttributes;
     expanded: UUID[];
     onExpand: (itemId: UUID) => void;
-    onSelect: (node: ElementAttributes) => void;
+    onSelect: (itemId: UUID) => void;
     onContextMenu: (event: any, node: ElementAttributes, anchorReference: PopoverReference) => void;
 };
 
@@ -54,9 +54,9 @@ const CustomTreeItem = forwardRef(function CustomTreeItemInner(props: CustomTree
     const handleSelectionClick = useCallback<MouseEventHandler>(
         (event) => {
             event.stopPropagation();
-            onSelect(node);
+            onSelect(node.elementUuid);
         },
-        [node, onSelect]
+        [node.elementUuid, onSelect]
     );
 
     const handleAddIconClick = useCallback<MouseEventHandler>(
@@ -71,8 +71,8 @@ const CustomTreeItem = forwardRef(function CustomTreeItemInner(props: CustomTree
         (event) => {
             event.stopPropagation();
             if (!node.elementUuid) return;
-            const elementUrl = new URL(`elements/${node.elementUuid}`, document.baseURI);
-            navigator.clipboard.writeText(elementUrl.toString()).then();
+            const url = new URL(`elements/${node.elementUuid}`, document.baseURI);
+            navigator.clipboard.writeText(url.toString()).then();
             setIsLinkCopied(true);
             setTimeout(() => setIsLinkCopied(false), 2000);
         },

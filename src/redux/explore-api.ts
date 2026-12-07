@@ -81,14 +81,16 @@ const selectCachedDirectoryElements = (state: ExploreApiState) => {
 
 // Caches the path of an element from the cached directory listings, when its ancestors' listings are all cached
 export const prefillElementPath =
-    (element: ElementAttributes): ThunkAction<void, ExploreApiState, unknown, UnknownAction> =>
+    (elementUuid: UUID): ThunkAction<void, ExploreApiState, unknown, UnknownAction> =>
     (dispatch, getState) => {
         const state = getState();
-        if (exploreApi.endpoints.getPath.select(element.elementUuid)(state).data) {
+        if (exploreApi.endpoints.getPath.select(elementUuid)(state).data) {
             return;
         }
-        const path = buildPath(element, selectCachedDirectoryElements(state));
+        const cachedElements = selectCachedDirectoryElements(state);
+        const element = cachedElements.get(elementUuid);
+        const path = element && buildPath(element, cachedElements);
         if (path) {
-            void dispatch(exploreApi.util.upsertQueryData('getPath', element.elementUuid, path));
+            void dispatch(exploreApi.util.upsertQueryData('getPath', elementUuid, path));
         }
     };

@@ -71,14 +71,14 @@ export default function DirectoryTreeView({ root, onContextMenu }: Readonly<Dire
 
     /* User interaction */
     const handleLabelClick = useCallback(
-        (node: ElementAttributes) => {
-            if (urlElementUuid !== node.elementUuid) {
-                dispatch(prefillElementPath(node));
-                void navigate(`/elements/${node.elementUuid}`);
+        (nodeId: UUID) => {
+            if (urlElementUuid !== nodeId) {
+                dispatch(prefillElementPath(nodeId));
+                void navigate(`/elements/${nodeId}`);
             }
-            if (!expandedRef.current.includes(node.elementUuid)) {
+            if (!expandedRef.current.includes(nodeId)) {
                 // update fold status of item
-                toggleDirectories([node.elementUuid]);
+                toggleDirectories([nodeId]);
             }
         },
         [dispatch, navigate, urlElementUuid, toggleDirectories]

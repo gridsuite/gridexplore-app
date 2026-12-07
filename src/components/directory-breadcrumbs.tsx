@@ -77,7 +77,7 @@ export default function DirectoryBreadcrumbs() {
     const handleSelect = (event: MouseEvent<HTMLElement>, dir: ElementAttributes | null) => {
         event.preventDefault();
         if (dir !== null) {
-            dispatch(prefillElementPath(dir));
+            dispatch(prefillElementPath(dir.elementUuid));
         }
         // The URL is the single source of truth (selection/content handled in TreeViewsContainer).
         navigate(dir !== null ? `/elements/${dir.elementUuid}` : '/');
