@@ -12,7 +12,7 @@ import PropTypes from 'prop-types';
 import { useIntl } from 'react-intl';
 import { CircularProgress } from '@mui/material';
 import {
-    Archive,
+    Archive as ArchiveIcon,
     ContentCopyRounded as ContentCopyRoundedIcon,
     DatasetLinked as DatasetLinkedIcon,
     Delete as DeleteIcon,
@@ -402,9 +402,13 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
         return isSingleElement && (selectedDirectory?.writePermission ?? false);
     }, [selectedDirectory?.writePermission, isSingleElement]);
 
-    const couldUnload = useCallback(() => {
-        return isStudyOrCase() && !uploadingInProgress() && (selectedDirectory?.writePermission ?? false);
-    }, [isStudyOrCase, uploadingInProgress, selectedDirectory?.writePermission]);
+    const couldUnloadStudy = useCallback(() => {
+        return (
+            selectedElements[0].type === ElementType.STUDY &&
+            !uploadingInProgress() &&
+            (selectedDirectory?.writePermission ?? false)
+        );
+    }, [selectedElements, uploadingInProgress, selectedDirectory?.writePermission]);
 
     const allowsRenameOrMoveOrCopy = useCallback(() => {
         return !(isStudyOrCase() && uploadingInProgress());
@@ -608,11 +612,10 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
             });
         }
 
-        if (couldUnload()) {
+        if (couldUnloadStudy()) {
             menuItems.push({
-                messageDescriptorId: 'unload',
+                messageDescriptorId: 'unloadStudy',
                 callback: () => {
-                    console.log('Unload');
                     unloadStudy(activeElement.elementUuid)
                         .then(() => {
                             snackInfo({
@@ -626,7 +629,7 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
                             });
                         });
                 },
-                icon: <Archive fontSize="small" data-testid="ConvertFilterIcon" />,
+                icon: <ArchiveIcon fontSize="small" data-testid="ConvertFilterIcon" />,
             });
         }
 
@@ -652,7 +655,7 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
         couldExportCase,
         couldCreateSpreadsheetCollection,
         couldConvertFilterIntoExplicitNaming,
-        couldUnload,
+        couldUnloadStudy,
         allowsRenameOrMoveOrCopy,
         handleOpenDialog,
         duplicateItem,
