@@ -4,10 +4,11 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useDispatch, useStore } from 'react-redux';
 import { useNavigate } from 'react-router';
 import {
+    CustomError,
     type ElementAttributes,
     NotificationsUrlKeys,
     snackWithFallback,
@@ -50,9 +51,14 @@ function changesPath(type: NotificationType, directories: DirectoryInfos[], path
     });
 }
 
+/** The element no longer exists for this user: deleted (404), or access lost (403). */
+const isElementGone = (error: unknown) =>
+    error instanceof CustomError && (error.status === 404 || error.status === 403);
+
 /**
- * Goes back to the root when the URL element's path can't be fetched anymore: the element was deleted (or access
- * to it lost), or it is unknown, which is reported.
+ * Keeps the URL valid when its element's path can't be fetched anymore. A deleted element (404, or 403 if access was
+ * lost) gives way to its parent from the last loaded path; a deleted parent's own 404 moves up one more level.
+ * Any other failure keeps the cached path. An unknown element is reported.
  */
 function useUrlElementPathRecovery() {
     const navigate = useNavigate();
@@ -60,16 +66,28 @@ function useUrlElementPathRecovery() {
     const { snackError } = useSnackMessage();
     // `data`: the last path fetched, kept on error
     const { data: lastPath, error } = useGetPathQuery(urlElementUuid ?? skipToken);
+    const knownPathRef = useRef<ElementAttributes[]>([]);
+
+    useEffect(() => {
+        if (lastPath && lastPath.at(-1)?.elementUuid === urlElementUuid) {
+            knownPathRef.current = lastPath; // kept while moving up through deleted parents
+        }
+    }, [lastPath, urlElementUuid]);
 
     useEffect(() => {
         if (!error || !urlElementUuid) {
             return;
         }
-        if (lastPath?.at(-1)?.elementUuid !== urlElementUuid) {
+        const index = knownPathRef.current.findIndex((e) => e.elementUuid === urlElementUuid);
+        if (index !== -1 && !isElementGone(error)) {
+            return; // temporary failure: stay
+        }
+        if (index === -1) {
             snackWithFallback(snackError, error, { headerId: 'pathRetrievingError' });
         }
-        void navigate('/', { replace: true });
-    }, [error, urlElementUuid, lastPath, snackError, navigate]);
+        const parent = index > 0 ? knownPathRef.current[index - 1] : undefined;
+        void navigate(parent ? `/elements/${parent.elementUuid}` : '/', { replace: true });
+    }, [error, urlElementUuid, snackError, navigate]);
 }
 
 /**
