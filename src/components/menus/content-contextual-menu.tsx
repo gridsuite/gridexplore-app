@@ -12,7 +12,6 @@ import PropTypes from 'prop-types';
 import { useIntl } from 'react-intl';
 import { CircularProgress } from '@mui/material';
 import {
-    Archive as ArchiveIcon,
     ContentCopyRounded as ContentCopyRoundedIcon,
     DatasetLinked as DatasetLinkedIcon,
     Delete as DeleteIcon,
@@ -27,6 +26,7 @@ import {
     TableView as TableViewIcon,
 } from '@mui/icons-material';
 import {
+    ArchiveIcon,
     CommonContextualMenu,
     CommonContextualMenuProps,
     ElementAttributes,
