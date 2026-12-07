@@ -17,7 +17,7 @@ import { buildPath, sortByElementName, withParent, withPathParents } from '../ut
 import { fetchElementsMetadata } from '../utils/elements-metadata';
 
 /** Runs a commons-ui fetcher as an RTK Query `queryFn`: its errors are kept as is, for `snackWithFallback`. */
-const run = async <T>(fetcher: () => Promise<T>) => {
+const toQueryResult = async <T>(fetcher: () => Promise<T>) => {
     try {
         return { data: await fetcher() };
     } catch (error) {
@@ -35,18 +35,19 @@ export const exploreApi = createApi({
     tagTypes: ['RootDirectories', 'DirectoryElements', 'ElementPath'],
     endpoints: (build) => ({
         getRootDirectories: build.query<ElementAttributes[], void>({
-            queryFn: () => run(async () => withParent(sortByElementName(await fetchRootFolders([])), null)),
+            queryFn: () => toQueryResult(async () => withParent(sortByElementName(await fetchRootFolders([])), null)),
             providesTags: ['RootDirectories'],
         }),
         getDirectoryElements: build.query<ElementAttributes[], UUID>({
             queryFn: (directoryUuid) =>
-                run(async () =>
+                toQueryResult(async () =>
                     withParent(sortByElementName(await fetchDirectoryContent(directoryUuid)), directoryUuid)
                 ),
             providesTags: (_result, _error, directoryUuid) => [{ type: 'DirectoryElements', id: directoryUuid }],
         }),
         getPath: build.query<ElementAttributes[], UUID>({
-            queryFn: (elementUuid) => run(async () => withPathParents(await fetchDirectoryElementPath(elementUuid))),
+            queryFn: (elementUuid) =>
+                toQueryResult(async () => withPathParents(await fetchDirectoryElementPath(elementUuid))),
             providesTags: (_result, _error, elementUuid) => [{ type: 'ElementPath', id: elementUuid }],
         }),
         // Metadata of a directory's elements, fetched once per elements fetch (identified by its timestamp)
@@ -54,7 +55,7 @@ export const exploreApi = createApi({
             Record<UUID, ElementAttributes>,
             { directoryUuid: UUID; elementsFetchedAt: number; elements: ElementAttributes[] }
         >({
-            queryFn: ({ elements }) => run(() => fetchElementsMetadata(elements)),
+            queryFn: ({ elements }) => toQueryResult(() => fetchElementsMetadata(elements)),
             serializeQueryArgs: ({ queryArgs }) => `${queryArgs.directoryUuid}/${queryArgs.elementsFetchedAt}`,
         }),
     }),
@@ -71,11 +72,11 @@ type ExploreApiState = { [exploreApi.reducerPath]: ReturnType<typeof exploreApi.
 
 const selectCachedDirectoryElements = (state: ExploreApiState) => {
     const { getRootDirectories, getDirectoryElements } = exploreApi.endpoints;
-    const roots = getRootDirectories.select()(state).data ?? [];
-    const children = exploreApi.util
+    const rootDirectories = getRootDirectories.select()(state).data ?? [];
+    const cachedDirectoryElements = exploreApi.util
         .selectCachedArgsForQuery(state, 'getDirectoryElements')
         .flatMap((uuid) => getDirectoryElements.select(uuid)(state).data ?? []);
-    return new Map([...roots, ...children].map((e) => [e.elementUuid, e]));
+    return new Map([...rootDirectories, ...cachedDirectoryElements].map((e) => [e.elementUuid, e]));
 };
 
 // Caches the path of an element from the cached directory listings, when its ancestors' listings are all cached

@@ -29,27 +29,27 @@ function getName(userId: string, data: UsersIdentitiesMap): string {
 }
 
 function fetchUsersIdentitiesWithFallback(elements: ElementAttributes[]) {
-    const unknown = elements.filter(
+    const elementsWithUnknownUsers = elements.filter(
         (e) => knownUsersIdentities[e.owner] === undefined || knownUsersIdentities[e.lastModifiedBy] === undefined
     );
-    if (unknown.length === 0) {
+    if (elementsWithUnknownUsers.length === 0) {
         return Promise.resolve(undefined);
     }
     // on failure nothing is cached: ids are displayed and fetched again next time
-    return fetchUsersIdentities(unknown.map((e) => e.elementUuid)).catch(() => undefined);
+    return fetchUsersIdentities(elementsWithUnknownUsers.map((e) => e.elementUuid)).catch(() => undefined);
 }
 
 /**
  * Infos of the given elements, with their owner and last modifier names.
  */
 export async function fetchElementsMetadata(elements: ElementAttributes[]): Promise<Record<UUID, ElementAttributes>> {
-    const [usersIdentities, infos] = await Promise.all([
+    const [usersIdentities, elementsInfos] = await Promise.all([
         fetchUsersIdentitiesWithFallback(elements),
         fetchElementsInfos(elements.map((e) => e.elementUuid)),
     ]);
     Object.assign(knownUsersIdentities, usersIdentities?.data);
     return Object.fromEntries(
-        infos.map((e) => [
+        elementsInfos.map((e) => [
             e.elementUuid,
             {
                 ...e,

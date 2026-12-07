@@ -31,8 +31,11 @@ const CustomTreeItem = forwardRef(function CustomTreeItemInner(props: CustomTree
 
     // only expanded nodes fetch their content
     const isExpanded = expanded.includes(node.elementUuid);
-    const { currentData: content } = useGetDirectoryElementsQuery(isExpanded ? node.elementUuid : skipToken);
-    const subdirectories = useMemo(() => content?.filter((e) => e.type === ElementType.DIRECTORY), [content]);
+    const { currentData: directoryElements } = useGetDirectoryElementsQuery(isExpanded ? node.elementUuid : skipToken);
+    const subdirectories = useMemo(
+        () => directoryElements?.filter((e) => e.type === ElementType.DIRECTORY),
+        [directoryElements]
+    );
 
     const isMenuOpen = activeDirectory === node.elementUuid;
     const { value: hover, setTrue: enableHover, setFalse: disableHover, setValue: setHover } = useStateBoolean(false);
@@ -68,8 +71,8 @@ const CustomTreeItem = forwardRef(function CustomTreeItemInner(props: CustomTree
         (event) => {
             event.stopPropagation();
             if (!node.elementUuid) return;
-            const url = new URL(`elements/${node.elementUuid}`, document.baseURI);
-            navigator.clipboard.writeText(url.toString()).then();
+            const elementUrl = new URL(`elements/${node.elementUuid}`, document.baseURI);
+            navigator.clipboard.writeText(elementUrl.toString()).then();
             setIsLinkCopied(true);
             setTimeout(() => setIsLinkCopied(false), 2000);
         },

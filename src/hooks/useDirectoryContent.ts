@@ -16,73 +16,74 @@ import { useGetDirectoryElementsQuery, useGetElementsMetadataQuery } from '../re
 import { useSelectedDirectory } from './use-selected-directory';
 import { sortByElementName } from '../utils/element-utils';
 
-const isUploadedIn = (uploading: UploadingElement, elements: ElementAttributes[]) =>
-    elements.some((e) => e.elementName === uploading.elementName && e.type === uploading.type);
+const isListedIn = (uploadingElement: UploadingElement, elements: ElementAttributes[]) =>
+    elements.some((e) => e.elementName === uploadingElement.elementName && e.type === uploadingElement.type);
 
 /**
- * Elements (non-directories) of the selected directory, with the ghosts of elements still uploading into it.
+ * Elements (non-directories) of the selected directory, with the elements still uploading into it.
  */
 const useCurrentChildren = () => {
     const dispatch = useDispatch();
     const selectedDirectory = useSelectedDirectory();
     const {
-        currentData: content,
+        currentData: directoryElements,
         fulfilledTimeStamp,
         isError,
     } = useGetDirectoryElementsQuery(selectedDirectory?.elementUuid ?? skipToken);
     const uploadingElements = useSelector((state: AppState) => state.uploadingElements);
 
-    const elements = useMemo(() => content?.filter((e) => e.type !== ElementType.DIRECTORY), [content]);
+    const elements = useMemo(
+        () => directoryElements?.filter((e) => e.type !== ElementType.DIRECTORY),
+        [directoryElements]
+    );
 
-    const uploadingInDirectory = useMemo(
+    const uploadingElementsInDirectory = useMemo(
         () => Object.values(uploadingElements).filter((e) => e.directory === selectedDirectory?.elementUuid),
         [uploadingElements, selectedDirectory?.elementUuid]
     );
 
-    // the upload succeeded once the element is listed: its ghost is no longer needed
+    // an upload succeeded once its element is listed: it is no longer an uploading element
     useEffect(() => {
-        const uploaded = uploadingInDirectory.filter((u) => elements && isUploadedIn(u, elements));
-        if (uploaded.length > 0) {
-            const remaining = { ...uploadingElements };
-            uploaded.forEach((u) => delete remaining[u.id]);
-            dispatch(setUploadingElements(remaining));
+        const uploadedElements = uploadingElementsInDirectory.filter(
+            (uploadingElement) => elements && isListedIn(uploadingElement, elements)
+        );
+        if (uploadedElements.length > 0) {
+            const stillUploadingElements = { ...uploadingElements };
+            uploadedElements.forEach((uploadedElement) => delete stillUploadingElements[uploadedElement.id]);
+            dispatch(setUploadingElements(stillUploadingElements));
         }
-    }, [dispatch, elements, uploadingElements, uploadingInDirectory]);
+    }, [dispatch, elements, uploadingElements, uploadingElementsInDirectory]);
 
-    const rows = useMemo(() => {
+    const currentChildren = useMemo(() => {
         if (!elements) {
             return undefined;
         }
-        const ghosts = uploadingInDirectory.filter((u) => !isUploadedIn(u, elements));
-        if (ghosts.length === 0) {
+        const unlistedUploadingElements = uploadingElementsInDirectory.filter(
+            (uploadingElement) => !isListedIn(uploadingElement, elements)
+        );
+        if (unlistedUploadingElements.length === 0) {
             return elements;
         }
-        return sortByElementName([...elements, ...(ghosts as unknown as ElementAttributes[])]);
-    }, [elements, uploadingInDirectory]);
+        return sortByElementName([...elements, ...(unlistedUploadingElements as unknown as ElementAttributes[])]);
+    }, [elements, uploadingElementsInDirectory]);
 
     return {
         directoryUuid: selectedDirectory?.elementUuid,
         elements,
-        elementsFetchedAt: content ? fulfilledTimeStamp : undefined,
-        rows,
-        isContentPending: !!selectedDirectory && !content && !isError,
+        elementsFetchedAt: directoryElements ? fulfilledTimeStamp : undefined,
+        currentChildren,
+        isContentPending: !!selectedDirectory && !directoryElements && !isError,
     };
 };
 
-type Metadata = Record<UUID, ElementAttributes>;
+type ElementsMetadata = Record<UUID, ElementAttributes>;
 
-const NO_METADATA: Metadata = {};
+const NO_ELEMENTS_METADATA: ElementsMetadata = {};
 
 export const useDirectoryContent = () => {
-    const {
-        directoryUuid,
-        elements,
-        elementsFetchedAt,
-        rows: currentChildren,
-        isContentPending,
-    } = useCurrentChildren();
+    const { directoryUuid, elements, elementsFetchedAt, currentChildren, isContentPending } = useCurrentChildren();
     // `data`: the previous metadata is kept while refreshing (rows are matched by element).
-    const { data: childrenMetadata = NO_METADATA, isError: isMetadataError } = useGetElementsMetadataQuery(
+    const { data: childrenMetadata = NO_ELEMENTS_METADATA, isError: isMetadataError } = useGetElementsMetadataQuery(
         directoryUuid && elementsFetchedAt && elements?.length
             ? { directoryUuid, elementsFetchedAt, elements }
             : skipToken

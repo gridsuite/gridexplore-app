@@ -78,15 +78,15 @@ function useUrlElementPathRecovery() {
         if (!error || !urlElementUuid) {
             return;
         }
-        const index = knownPathRef.current.findIndex((e) => e.elementUuid === urlElementUuid);
-        if (index !== -1 && !isElementGone(error)) {
+        const urlElementIndex = knownPathRef.current.findIndex((e) => e.elementUuid === urlElementUuid);
+        if (urlElementIndex !== -1 && !isElementGone(error)) {
             return; // temporary failure: stay
         }
-        if (index === -1) {
+        if (urlElementIndex === -1) {
             snackWithFallback(snackError, error, { headerId: 'pathRetrievingError' });
         }
-        const parent = index > 0 ? knownPathRef.current[index - 1] : undefined;
-        void navigate(parent ? `/elements/${parent.elementUuid}` : '/', { replace: true });
+        const parentDirectory = urlElementIndex > 0 ? knownPathRef.current[urlElementIndex - 1] : undefined;
+        void navigate(parentDirectory ? `/elements/${parentDirectory.elementUuid}` : '/', { replace: true });
     }, [error, urlElementUuid, snackError, navigate]);
 }
 
@@ -118,16 +118,18 @@ export function useDirectoryNotifications() {
                 });
             }
 
-            const type = headers.notificationType as NotificationType;
+            const notificationType = headers.notificationType as NotificationType;
             const directories: DirectoryInfos[] = JSON.parse(headers.directoriesInfos ?? '[]');
             const state = store.getState();
             const getCachedPath = (elementUuid: UUID) =>
                 exploreApi.endpoints.getPath.select(elementUuid)(state).data ?? [];
             const staleCachedPaths = exploreApi.util
                 .selectCachedArgsForQuery(state, 'getPath')
-                .filter((uuid) => changesPath(type, directories, getCachedPath(uuid)))
+                .filter((uuid) => changesPath(notificationType, directories, getCachedPath(uuid)))
                 .map((uuid) => ({ type: 'ElementPath' as const, id: uuid }));
-            dispatch(exploreApi.util.invalidateTags([...getStaleTags(type, directories), ...staleCachedPaths]));
+            dispatch(
+                exploreApi.util.invalidateTags([...getStaleTags(notificationType, directories), ...staleCachedPaths])
+            );
         },
         [dispatch, store, snackError, snackWarning]
     );

@@ -25,8 +25,8 @@ export function useUrlElementPath() {
 
 /** Directories from the root to the selected directory (included). */
 export function useCurrentPath(): ElementAttributes[] {
-    const { data } = useUrlElementPath();
-    return useMemo(() => data?.filter((e) => e.type === ElementType.DIRECTORY) ?? [], [data]);
+    const { data: urlElementPath } = useUrlElementPath();
+    return useMemo(() => urlElementPath?.filter((e) => e.type === ElementType.DIRECTORY) ?? [], [urlElementPath]);
 }
 
 /**
@@ -36,16 +36,18 @@ export function useCurrentPath(): ElementAttributes[] {
  */
 export function useSelectedDirectory(): ElementAttributes | null {
     const currentPath = useCurrentPath();
-    const selected = currentPath.at(-1);
-    const parent = currentPath.at(-2);
-    const { currentData: roots } = useGetRootDirectoriesQuery();
-    const { currentData: siblings } = useGetDirectoryElementsQuery(parent?.elementUuid ?? skipToken);
+    const lastDirectory = currentPath.at(-1);
+    const parentDirectory = currentPath.at(-2);
+    const { currentData: rootDirectories } = useGetRootDirectoriesQuery();
+    const { currentData: parentDirectoryElements } = useGetDirectoryElementsQuery(
+        parentDirectory?.elementUuid ?? skipToken
+    );
 
     return useMemo(() => {
-        if (!selected) {
+        if (!lastDirectory) {
             return null;
         }
-        const listing = parent ? siblings : roots;
-        return listing?.find((e) => e.elementUuid === selected.elementUuid) ?? selected;
-    }, [selected, parent, siblings, roots]);
+        const parentElements = parentDirectory ? parentDirectoryElements : rootDirectories;
+        return parentElements?.find((e) => e.elementUuid === lastDirectory.elementUuid) ?? lastDirectory;
+    }, [lastDirectory, parentDirectory, parentDirectoryElements, rootDirectories]);
 }

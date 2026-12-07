@@ -46,7 +46,7 @@ export function buildPath(
     if (!element.parentUuid) {
         return [element];
     }
-    const parent = elementsByUuid.get(element.parentUuid);
-    const parentPath = parent && buildPath(parent, elementsByUuid);
+    const parentDirectory = elementsByUuid.get(element.parentUuid);
+    const parentPath = parentDirectory && buildPath(parentDirectory, elementsByUuid);
     return parentPath && [...parentPath, element];
 }

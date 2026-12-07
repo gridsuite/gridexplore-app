@@ -158,8 +158,8 @@ export default function TreeViewsContainer() {
             owner: lastElement.owner,
             subdirectoriesCount: lastElement.subdirectoriesCount,
             lastModificationDate: lastElement.lastModificationDate,
-            pathName: urlElementPath.map((p) => p.elementName),
-            pathUuid: urlElementPath.map((p) => p.elementUuid),
+            pathName: urlElementPath.map((e) => e.elementName),
+            pathUuid: urlElementPath.map((e) => e.elementUuid),
         };
         dispatch(setSearchedElement(elementToHighlight));
     }, [urlElementPath, urlElementUuid, dispatch]);
