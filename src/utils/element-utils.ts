@@ -6,6 +6,7 @@
  */
 
 import type { ElementAttributes } from '@gridsuite/commons-ui';
+import type { UUID } from 'node:crypto';
 
 /**
  * Number of elements using the given element, each reference being a "sharing link".
@@ -23,4 +24,29 @@ export function isElementShared(element: ElementAttributes): boolean {
 
 export function sortByElementName<T extends Pick<ElementAttributes, 'elementName'>>(elements: T[]): T[] {
     return [...elements].sort((a, b) => a.elementName.localeCompare(b.elementName));
+}
+
+// The server doesn't send parentUuid: it is filled in from where the elements are fetched.
+export function withParent(elements: ElementAttributes[], parentUuid: UUID | null): ElementAttributes[] {
+    return elements.map((element) => ({ ...element, parentUuid }));
+}
+
+// Each element of a path (root first) has the previous one as parent.
+export function withPathParents(path: ElementAttributes[]): ElementAttributes[] {
+    return path.map((element, index) => ({ ...element, parentUuid: path[index - 1]?.elementUuid ?? null }));
+}
+
+/**
+ * Path (root first) of an element, rebuilt from its ancestors by uuid; undefined if one of them is missing.
+ */
+export function buildPath(
+    element: ElementAttributes,
+    elementsByUuid: Map<UUID, ElementAttributes>
+): ElementAttributes[] | undefined {
+    if (!element.parentUuid) {
+        return [element];
+    }
+    const parent = elementsByUuid.get(element.parentUuid);
+    const parentPath = parent && buildPath(parent, elementsByUuid);
+    return parentPath && [...parentPath, element];
 }

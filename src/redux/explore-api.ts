@@ -13,7 +13,7 @@ import {
     fetchRootFolders,
 } from '@gridsuite/commons-ui';
 import type { UUID } from 'node:crypto';
-import { sortByElementName } from '../utils/element-utils';
+import { buildPath, sortByElementName, withParent, withPathParents } from '../utils/element-utils';
 import { fetchElementsMetadata } from '../utils/elements-metadata';
 
 /** Runs a commons-ui fetcher as an RTK Query `queryFn`: its errors are kept as is, for `snackWithFallback`. */
@@ -24,10 +24,6 @@ const run = async <T>(fetcher: () => Promise<T>) => {
         return { error: error as Error };
     }
 };
-
-// The server doesn't send parentUuid: it is filled in from where the elements are fetched.
-const withParent = (elements: ElementAttributes[], parentUuid: UUID | null) =>
-    elements.map((element) => ({ ...element, parentUuid }));
 
 /**
  * Directory data is server state: it lives in this cache, refreshed by the directory notifications
@@ -50,13 +46,7 @@ export const exploreApi = createApi({
             providesTags: (_result, _error, directoryUuid) => [{ type: 'DirectoryElements', id: directoryUuid }],
         }),
         getPath: build.query<ElementAttributes[], UUID>({
-            queryFn: (elementUuid) =>
-                run(async () =>
-                    (await fetchDirectoryElementPath(elementUuid)).map((element, index, path) => ({
-                        ...element,
-                        parentUuid: path[index - 1]?.elementUuid ?? null,
-                    }))
-                ),
+            queryFn: (elementUuid) => run(async () => withPathParents(await fetchDirectoryElementPath(elementUuid))),
             providesTags: (_result, _error, elementUuid) => [{ type: 'ElementPath', id: elementUuid }],
         }),
         // Metadata of a directory's elements, fetched once per elements fetch (identified by its timestamp)
@@ -86,19 +76,6 @@ const selectCachedDirectoryElements = (state: ExploreApiState) => {
         .selectCachedArgsForQuery(state, 'getDirectoryElements')
         .flatMap((uuid) => getDirectoryElements.select(uuid)(state).data ?? []);
     return new Map([...roots, ...children].map((e) => [e.elementUuid, e]));
-};
-
-// Path (root first) of an element, or undefined if one of its ancestors isn't cached.
-const buildPath = (
-    element: ElementAttributes,
-    cachedElements: Map<UUID, ElementAttributes>
-): ElementAttributes[] | undefined => {
-    if (!element.parentUuid) {
-        return [element];
-    }
-    const parent = cachedElements.get(element.parentUuid);
-    const parentPath = parent && buildPath(parent, cachedElements);
-    return parentPath && [...parentPath, element];
 };
 
 // Caches the path of an element from the cached directory listings, when its ancestors' listings are all cached

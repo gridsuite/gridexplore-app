@@ -20,7 +20,7 @@ const rootReducer = (state: RootState | undefined, action: UnknownAction): RootS
 export const store = configureStore({
     reducer: rootReducer,
     middleware: (getDefaultMiddleware) =>
-        getDefaultMiddleware({ serializableCheck: false, immutableCheck: false }).concat(exploreApi.middleware),
+        getDefaultMiddleware({ serializableCheck: false }).concat(exploreApi.middleware),
 });
 setCommonStore(store);
 export type AppDispatch = typeof store.dispatch;
