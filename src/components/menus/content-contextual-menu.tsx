@@ -18,6 +18,7 @@ import {
     DoNotDisturbAlt as DoNotDisturbAltIcon,
     DownloadForOffline,
     DriveFileMove as DriveFileMoveIcon,
+    Edit as EditIcon,
     FileCopyTwoTone as FileCopyTwoToneIcon,
     FileDownload,
     InsertDriveFile as InsertDriveFileIcon,
@@ -475,6 +476,7 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
                 callback: () => {
                     handleOpenDialog(DialogsId.RENAME);
                 },
+                icon: <EditIcon fontSize="small" data-testid="RenameIcon" />,
                 disabled: !allowsRenameOrMoveOrCopy(),
             });
 
