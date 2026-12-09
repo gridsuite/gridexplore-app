@@ -18,6 +18,7 @@ import {
     DoNotDisturbAlt as DoNotDisturbAltIcon,
     DownloadForOffline,
     DriveFileMove as DriveFileMoveIcon,
+    Edit as EditIcon,
     FileCopyTwoTone as FileCopyTwoToneIcon,
     FileDownload,
     InsertDriveFile as InsertDriveFileIcon,
@@ -476,6 +477,7 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
                 callback: () => {
                     handleOpenDialog(DialogsId.RENAME);
                 },
+                icon: <EditIcon fontSize="small" data-testid="RenameIcon" />,
                 disabled: !allowsRenameOrMoveOrCopy(),
             });
 
@@ -775,7 +777,17 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
     return (
         <>
             {open && (
-                <CommonContextualMenu {...others} menuItems={buildMenu} open={open && !hideMenu} onClose={onClose} />
+                <CommonContextualMenu
+                    {...others}
+                    menuItems={buildMenu}
+                    open={open && !hideMenu}
+                    onClose={onClose}
+                    sx={{
+                        '& .MuiMenuItem-root > .MuiListItemIcon-root': {
+                            minWidth: '25px !important',
+                        },
+                    }}
+                />
             )}
             {renderDialog()}
         </>
