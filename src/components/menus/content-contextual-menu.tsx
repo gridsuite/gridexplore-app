@@ -18,6 +18,7 @@ import {
     DoNotDisturbAlt as DoNotDisturbAltIcon,
     DownloadForOffline,
     DriveFileMove as DriveFileMoveIcon,
+    Edit as EditIcon,
     FileCopyTwoTone as FileCopyTwoToneIcon,
     FileDownload,
     InsertDriveFile as InsertDriveFileIcon,
@@ -26,6 +27,7 @@ import {
     TableView as TableViewIcon,
 } from '@mui/icons-material';
 import {
+    ArchiveIcon,
     CommonContextualMenu,
     CommonContextualMenuProps,
     ElementAttributes,
@@ -43,7 +45,13 @@ import RenameDialog from '../dialogs/rename-dialog';
 import DeleteDialog from '../dialogs/delete-dialog';
 import CreateStudyDialog from '../dialogs/create-study-dialog/create-study-dialog';
 import { DialogsId } from '../../utils/UIconstants';
-import { deleteElements, duplicateElement, exportStudy, moveElementsToDirectory } from '../../utils/rest-api';
+import {
+    deleteElements,
+    duplicateElement,
+    exportStudy,
+    moveElementsToDirectory,
+    unloadStudy,
+} from '../../utils/rest-api';
 import { FilterType } from '../../utils/elementType';
 import { isElementShared } from '../../utils/element-utils';
 import { useDeferredFetch, useMultipleDeferredFetch } from '../../utils/custom-hooks';
@@ -395,6 +403,15 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
         return isSingleElement && (selectedDirectory?.writePermission ?? false);
     }, [selectedDirectory?.writePermission, isSingleElement]);
 
+    const couldUnloadStudy = useCallback(() => {
+        return (
+            selectedElements[0].type === ElementType.STUDY &&
+            noCreationInProgress() &&
+            !uploadingInProgress() &&
+            (selectedDirectory?.writePermission ?? false)
+        );
+    }, [selectedElements, noCreationInProgress, uploadingInProgress, selectedDirectory?.writePermission]);
+
     const allowsRenameOrMoveOrCopy = useCallback(() => {
         return !(isStudyOrCase() && uploadingInProgress());
     }, [isStudyOrCase, uploadingInProgress]);
@@ -460,6 +477,7 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
                 callback: () => {
                     handleOpenDialog(DialogsId.RENAME);
                 },
+                icon: <EditIcon fontSize="small" data-testid="RenameIcon" />,
                 disabled: !allowsRenameOrMoveOrCopy(),
             });
 
@@ -597,6 +615,27 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
             });
         }
 
+        if (couldUnloadStudy()) {
+            menuItems.push({
+                messageDescriptorId: 'unloadStudy',
+                callback: () => {
+                    unloadStudy(activeElement.elementUuid)
+                        .then(() => {
+                            snackInfo({
+                                messageTxt: intl.formatMessage({ id: 'studyUnloadingSucceeded' }),
+                            });
+                            handleCloseDialog();
+                        })
+                        .catch((error) => {
+                            snackWithFallback(snackError, error, {
+                                headerId: 'studyUnloadingError',
+                            });
+                        });
+                },
+                icon: <ArchiveIcon fontSize="small" data-testid="ConvertFilterIcon" />,
+            });
+        }
+
         if (menuItems.length === 0) {
             menuItems.push({
                 messageDescriptorId: noCreationInProgress() ? 'noActionAvailable' : 'elementCreationInProgress',
@@ -619,6 +658,7 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
         couldExportCase,
         couldCreateSpreadsheetCollection,
         couldConvertFilterIntoExplicitNaming,
+        couldUnloadStudy,
         allowsRenameOrMoveOrCopy,
         handleOpenDialog,
         duplicateItem,
@@ -626,10 +666,14 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
         copyItem,
         copyLinkItem,
         handleExportStudy,
+        isExportingStudy,
         downloadElements,
         handleCloseDialog,
+        activeElement.elementUuid,
+        snackInfo,
+        intl,
+        snackError,
         noCreationInProgress,
-        isExportingStudy,
     ]);
 
     const renderDialog = () => {
@@ -648,7 +692,7 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
                         open
                         onClose={handleCloseDialog}
                         onClick={(elementName) =>
-                            renameCB(activeElement?.elementUuid, activeElement?.type, { elementName })
+                            renameCB(activeElement?.elementUuid, { elementName }, activeElement?.type)
                         }
                         title={intl.formatMessage({ id: 'renameElement' })}
                         message="renameElementMsg"
@@ -733,7 +777,17 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
     return (
         <>
             {open && (
-                <CommonContextualMenu {...others} menuItems={buildMenu} open={open && !hideMenu} onClose={onClose} />
+                <CommonContextualMenu
+                    {...others}
+                    menuItems={buildMenu}
+                    open={open && !hideMenu}
+                    onClose={onClose}
+                    sx={{
+                        '& .MuiMenuItem-root > .MuiListItemIcon-root': {
+                            minWidth: '25px !important',
+                        },
+                    }}
+                />
             )}
             {renderDialog()}
         </>
