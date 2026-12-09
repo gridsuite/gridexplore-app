@@ -10,6 +10,8 @@ export enum NotificationType {
     DELETE_DIRECTORY = 'DELETE_DIRECTORY',
     ADD_DIRECTORY = 'ADD_DIRECTORY',
     UPDATE_DIRECTORY = 'UPDATE_DIRECTORY',
+    /** a root directory itself changed (renamed, metadata, moved out of the roots), not its content */
+    UPDATE_ROOT_DIRECTORY = 'UPDATE_ROOT_DIRECTORY',
     CASE_EXPORT_FINISHED = 'caseExportFinished',
 }
 

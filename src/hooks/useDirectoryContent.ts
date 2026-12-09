@@ -5,101 +5,89 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { useSelector } from 'react-redux';
-import { useRef, useEffect, useState, useMemo } from 'react';
-import { ElementAttributes, fetchElementsInfos, snackWithFallback, useSnackMessage } from '@gridsuite/commons-ui';
+import { useDispatch, useSelector } from 'react-redux';
+import { useEffect, useMemo } from 'react';
+import { skipToken } from '@reduxjs/toolkit/query/react';
+import { ElementAttributes, ElementType } from '@gridsuite/commons-ui';
 import type { UUID } from 'node:crypto';
-import { UsersIdentities, UsersIdentitiesMap } from 'utils/user-identities.type';
-import { fetchUsersIdentities } from '../utils/rest-api';
-import { AppState } from '../redux/types';
+import { AppState, UploadingElement } from '../redux/types';
+import { setUploadingElements } from '../redux/actions';
+import { useGetDirectoryElementsQuery, useGetElementsMetadataQuery } from '../redux/explore-api';
+import { useSelection } from './use-selected-directory';
+import { sortByElementName } from '../utils/element-utils';
 
-const getName = (userId: string, data: UsersIdentitiesMap): string => {
-    const firstName = data?.[userId]?.firstName;
-    const lastName = data?.[userId]?.lastName;
-    if (firstName && lastName) {
-        return `${firstName} ${lastName}`;
-    }
-    if (firstName) {
-        return firstName;
-    }
-    if (lastName) {
-        return lastName;
-    }
-    // fallback to id
-    return userId;
+const isListedIn = (uploadingElement: UploadingElement, elements: ElementAttributes[]) =>
+    elements.some((e) => e.elementName === uploadingElement.elementName && e.type === uploadingElement.type);
+
+/**
+ * Elements (non-directories) of the selected directory, with the elements still uploading into it.
+ */
+const useCurrentChildren = () => {
+    const dispatch = useDispatch();
+    const { selectedDirectory } = useSelection();
+    const {
+        currentData: directoryElements,
+        fulfilledTimeStamp,
+        isError,
+    } = useGetDirectoryElementsQuery(selectedDirectory?.elementUuid ?? skipToken);
+    const uploadingElements = useSelector((state: AppState) => state.uploadingElements);
+
+    const elements = useMemo(
+        () => directoryElements?.filter((e) => e.type !== ElementType.DIRECTORY),
+        [directoryElements]
+    );
+
+    const uploadingElementsInDirectory = useMemo(
+        () => Object.values(uploadingElements).filter((e) => e.directory === selectedDirectory?.elementUuid),
+        [uploadingElements, selectedDirectory?.elementUuid]
+    );
+
+    // an upload succeeded once its element is listed: it is no longer an uploading element
+    useEffect(() => {
+        const uploadedElements = uploadingElementsInDirectory.filter(
+            (uploadingElement) => elements && isListedIn(uploadingElement, elements)
+        );
+        if (uploadedElements.length > 0) {
+            const stillUploadingElements = { ...uploadingElements };
+            uploadedElements.forEach((uploadedElement) => delete stillUploadingElements[uploadedElement.id]);
+            dispatch(setUploadingElements(stillUploadingElements));
+        }
+    }, [dispatch, elements, uploadingElements, uploadingElementsInDirectory]);
+
+    const currentChildren = useMemo(() => {
+        if (!elements) {
+            return undefined;
+        }
+        const unlistedUploadingElements = uploadingElementsInDirectory.filter(
+            (uploadingElement) => !isListedIn(uploadingElement, elements)
+        );
+        if (unlistedUploadingElements.length === 0) {
+            return elements;
+        }
+        return sortByElementName([...elements, ...(unlistedUploadingElements as unknown as ElementAttributes[])]);
+    }, [elements, uploadingElementsInDirectory]);
+
+    return {
+        directoryUuid: selectedDirectory?.elementUuid,
+        elements,
+        elementsFetchedAt: directoryElements ? fulfilledTimeStamp : undefined,
+        currentChildren,
+        isContentPending: !!selectedDirectory && !directoryElements && !isError,
+    };
 };
 
+type ElementsMetadata = Record<UUID, ElementAttributes>;
+
+const NO_ELEMENTS_METADATA: ElementsMetadata = {};
+
 export const useDirectoryContent = () => {
-    const currentChildren = useSelector((state: AppState) => state.currentChildren);
-    const knownUsersIdentitiesRef = useRef<UsersIdentitiesMap>({});
-    const [childrenMetadata, setChildrenMetadata] = useState<Record<UUID, ElementAttributes>>({});
-    const { snackError } = useSnackMessage();
-    const previousData = useRef<ElementAttributes[]>(undefined);
-    previousData.current = currentChildren;
-
-    useEffect(() => {
-        if (!currentChildren?.length) {
-            setChildrenMetadata({});
-            return;
-        }
-
-        // Do not fetch metadata again if we just added a ghost element
-        if (Object.values(currentChildren).some((e) => e.uploading)) {
-            return;
-        }
-
-        const metadata: Record<UUID, ElementAttributes> = {};
-        const childrenToFetchElementsInfos = Object.values(currentChildren).map((e) => e.elementUuid);
-        const childrenToFetchUsersIdentitiesInfos = Object.values(currentChildren)
-            .filter(
-                (e) =>
-                    knownUsersIdentitiesRef.current?.[e.owner] === undefined ||
-                    knownUsersIdentitiesRef.current?.[e.lastModifiedBy] === undefined
-            )
-            .map((e) => e.elementUuid);
-        const fetchUsersIdentitiesPromise = fetchUsersIdentities(childrenToFetchUsersIdentitiesInfos).catch(() => {
-            // Last resort, server down, error 500, fallback to subs as users Identities
-            // We write this code to have the same behavior as when there are partial results,
-            // (missing users identities), see getName()
-            const fallbackUsersIdentities: UsersIdentities = {
-                data: Object.fromEntries(
-                    [...new Set(currentChildren.flatMap((e) => [e.owner, e.lastModifiedBy]))].map((sub) => [
-                        sub,
-                        { sub, firstName: '', lastName: '' },
-                    ])
-                ),
-                errors: {},
-            };
-
-            return fallbackUsersIdentities;
-        });
-
-        if (childrenToFetchElementsInfos.length > 0) {
-            Promise.all([fetchUsersIdentitiesPromise, fetchElementsInfos(childrenToFetchElementsInfos)])
-                .then((res) => {
-                    if (res[0] && res[0].data) {
-                        Object.entries(res[0].data).forEach(([k, v]) => {
-                            knownUsersIdentitiesRef.current[k] = v;
-                        });
-                    }
-
-                    // discarding request for older directory
-                    if (previousData.current === currentChildren) {
-                        res[1].forEach((e) => {
-                            e.ownerLabel = getName(e.owner, knownUsersIdentitiesRef.current);
-                            e.lastModifiedByLabel = getName(e.lastModifiedBy, knownUsersIdentitiesRef.current);
-                            metadata[e.elementUuid] = e;
-                        });
-                        setChildrenMetadata(metadata);
-                    }
-                })
-                .catch((error) => {
-                    if (previousData.current && Object.keys(previousData.current).length === 0) {
-                        snackWithFallback(snackError, error);
-                    }
-                });
-        }
-    }, [snackError, currentChildren]);
+    const { directoryUuid, elements, elementsFetchedAt, currentChildren, isContentPending } = useCurrentChildren();
+    // `data`: the previous metadata is kept while refreshing (rows are matched by element).
+    const { data: childrenMetadata = NO_ELEMENTS_METADATA, isError: isMetadataError } = useGetElementsMetadataQuery(
+        directoryUuid && elementsFetchedAt && elements?.length
+            ? { directoryUuid, elementsFetchedAt, elements }
+            : skipToken
+    );
 
     // TODO remove this when currentChildren and metadata are fetched at once
     const currentChildrenWithOwnerNames = useMemo(() => {
@@ -113,5 +101,10 @@ export const useDirectoryContent = () => {
         }));
     }, [currentChildren, childrenMetadata]);
 
-    return [currentChildrenWithOwnerNames, childrenMetadata] as const;
+    // waiting for the metadata of a newly browsed directory (an empty one has none to wait for)
+    const isMetadataPending =
+        !!elements?.length && !isMetadataError && !elements.some((e) => childrenMetadata[e.elementUuid]);
+    const isLoading = isContentPending || isMetadataPending;
+
+    return [currentChildrenWithOwnerNames, childrenMetadata, isLoading] as const;
 };

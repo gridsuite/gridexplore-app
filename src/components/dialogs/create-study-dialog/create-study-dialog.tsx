@@ -38,6 +38,7 @@ import {
 } from './create-study-dialog-utils';
 import PrefilledNameInput from '../commons/prefilled-name-input';
 import { AppState, UploadingElement } from '../../../redux/types';
+import { useSelection } from '../../../hooks/use-selected-directory';
 
 const STRING_LIST = 'STRING_LIST';
 
@@ -80,7 +81,7 @@ export default function CreateStudyDialog({ open, onClose, providedExistingCase 
     const confidentialityWarningKey = useConfidentialityWarning();
 
     const activeDirectory = useSelector((state: AppState) => state.activeDirectory);
-    const selectedDirectory = useSelector((state: AppState) => state.selectedDirectory);
+    const { selectedDirectory } = useSelection();
     const userId = useSelector((state: AppState) => state.user?.profile.sub);
 
     const { elementUuid, elementName } = providedExistingCase || {};
