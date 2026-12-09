@@ -406,10 +406,11 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
     const couldUnloadStudy = useCallback(() => {
         return (
             selectedElements[0].type === ElementType.STUDY &&
+            noCreationInProgress() &&
             !uploadingInProgress() &&
             (selectedDirectory?.writePermission ?? false)
         );
-    }, [selectedElements, uploadingInProgress, selectedDirectory?.writePermission]);
+    }, [selectedElements, noCreationInProgress, uploadingInProgress, selectedDirectory?.writePermission]);
 
     const allowsRenameOrMoveOrCopy = useCallback(() => {
         return !(isStudyOrCase() && uploadingInProgress());
