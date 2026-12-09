@@ -776,7 +776,17 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
     return (
         <>
             {open && (
-                <CommonContextualMenu {...others} menuItems={buildMenu} open={open && !hideMenu} onClose={onClose} />
+                <CommonContextualMenu
+                    {...others}
+                    menuItems={buildMenu}
+                    open={open && !hideMenu}
+                    onClose={onClose}
+                    sx={{
+                        '& .MuiMenuItem-root > .MuiListItemIcon-root': {
+                            minWidth: '25px !important',
+                        },
+                    }}
+                />
             )}
             {renderDialog()}
         </>

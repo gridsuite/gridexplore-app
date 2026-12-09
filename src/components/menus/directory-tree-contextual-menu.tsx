@@ -466,6 +466,11 @@ export default function DirectoryTreeContextualMenu(props: Readonly<DirectoryTre
                     menuItems={buildMenu()}
                     open={open && !hideMenu}
                     onClose={() => onClose()}
+                    sx={{
+                        '& .MuiMenuItem-root > .MuiListItemIcon-root': {
+                            minWidth: '25px !important',
+                        },
+                    }}
                 />
             )}
             {renderDialog()}
