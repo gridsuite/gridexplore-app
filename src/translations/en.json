@@ -225,6 +225,7 @@
     "export.message.started": "Export {fileName} started",
     "export.message.succeeded": "Export {fileName} succeeded",
     "export.message.failed": "Export file failed {error}",
+    "export.message.failed.header": "Export file failed",
     "PageNotFound": "Page not found",
     "export.button": "Export study",
     "exportStudy": "Export study succeeded",

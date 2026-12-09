@@ -24,6 +24,8 @@ import {
     fetchRootFolders,
     type MuiStyles,
     NotificationsUrlKeys,
+    parseError,
+    snackWithFallback,
     useNotificationsListener,
     useSnackMessage,
 } from '@gridsuite/commons-ui';
@@ -472,8 +474,7 @@ export default function TreeViewsContainer({ sourceItemUuid }: { readonly source
     const displayErrorIfExist = useCallback(
         (error: string, studyNames: string[]) => {
             if (error) {
-                snackError({
-                    messageTxt: error,
+                snackWithFallback(snackError, parseError(error), {
                     headerId: 'studyCreatingError',
                     headerValues: { studyName: studyNames.join(', ') },
                 });
