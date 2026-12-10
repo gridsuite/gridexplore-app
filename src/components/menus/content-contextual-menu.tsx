@@ -35,7 +35,6 @@ import {
     FilterCreationDialog,
     MenuItemType,
     PARAM_DEVELOPER_MODE,
-    PARAM_LANGUAGE,
     snackWithFallback,
     TreeViewFinderNodeProps,
     updateElement,
@@ -100,8 +99,6 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
     const selectedDirectory = useSelector((state: AppState) => state.selectedDirectory);
     const [hideMenu, setHideMenu] = useState(false);
     const { downloadElements, handleConvertCases, stopCasesExports } = useDownloadUtils();
-
-    const [languageLocal] = useParameterState(PARAM_LANGUAGE);
 
     const handleOpenDialog = useCallback(
         (dialogId: string) => {
@@ -750,7 +747,6 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
                             equipmentType: activeElement.specificMetadata.equipmentType,
                         }}
                         activeDirectory={activeDirectory}
-                        language={languageLocal}
                         filterType={FilterType.EXPLICIT_NAMING}
                         isDeveloperMode={isDeveloperMode}
                     />

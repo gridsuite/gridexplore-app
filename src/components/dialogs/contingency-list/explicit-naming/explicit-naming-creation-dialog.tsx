@@ -12,7 +12,6 @@ import {
     isDisabledValidationButton,
     MAX_CHAR_DESCRIPTION,
     useSnackMessage,
-    PARAM_LANGUAGE,
     snackWithFallback,
     NAME_EMPTY,
 } from '@gridsuite/commons-ui';
@@ -21,7 +20,6 @@ import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { createContingencyList } from '../../../../utils/rest-api';
 import { ContingencyListFormData, getContingencyListEmptyFormData, getFormContent } from '../contingency-list-utils';
-import { useParameterState } from '../../use-parameters-dialog';
 import { AppState } from '../../../../redux/types';
 import { getExplicitNamingSchema } from './explicit-naming-utils';
 import ExplicitNamingForm from './explicit-naming-form';
@@ -48,8 +46,6 @@ export default function ExplicitNamingCreationDialog({
 }: Readonly<ExplicitNamingCreationDialogProps>) {
     const activeDirectory = useSelector((state: AppState) => state.activeDirectory);
     const { snackError } = useSnackMessage();
-
-    const [languageLocal] = useParameterState(PARAM_LANGUAGE);
 
     const methods = useForm<ContingencyListFormData>({
         defaultValues: emptyFormData,
@@ -93,7 +89,6 @@ export default function ExplicitNamingCreationDialog({
                 ...methods,
                 validationSchema: schema,
                 removeOptional: true,
-                language: languageLocal,
             }}
             titleId={titleId}
             disabledSave={isDisabledValidationButton(errors)}

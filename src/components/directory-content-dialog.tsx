@@ -23,7 +23,6 @@ import {
     ExplicitNamingFilterEditionDialog,
     LoadFlowParametersEditionDialog,
     NetworkVisualizationsParametersEditionDialog,
-    PARAM_LANGUAGE,
     PccMinParametersEditionDialog,
     ProcessConfigEditionDialog,
     SecurityAnalysisParametersDialog,
@@ -43,7 +42,6 @@ import ExplicitNamingEditionDialog from './dialogs/contingency-list/explicit-nam
 import { setActiveDirectory, setItemSelectionForCopy } from '../redux/actions';
 import * as constants from '../utils/UIconstants';
 import type { AppState } from '../redux/types';
-import { useParameterState } from './dialogs/use-parameters-dialog';
 import type { useDirectoryContent } from '../hooks/useDirectoryContent';
 import { useStudyUrl } from '../hooks/use-study-url';
 import FilterBasedContingencyListDialog from './dialogs/contingency-list/filter-based/contingency-list-filter-based-dialog';
@@ -88,7 +86,6 @@ function DirectoryContentDialog(
             a === b || (a?.sub === b?.sub && a?.name === b?.name && a?.email === b?.email && a?.profile === b?.profile)
     );
 
-    const [languageLocal] = useParameterState(PARAM_LANGUAGE);
     const [elementName, setElementName] = useState('');
     const [elementDescription, setElementDescription] = useState('');
 
@@ -359,7 +356,6 @@ function DirectoryContentDialog(
                     setItemSelectionForCopy={setItemSelectionForCopy}
                     getFilterById={getFilterById}
                     activeDirectory={activeDirectory}
-                    language={languageLocal}
                     description={activeElement.description}
                     isDeveloperMode={isDeveloperMode}
                 />
@@ -378,7 +374,6 @@ function DirectoryContentDialog(
                     setItemSelectionForCopy={setItemSelectionForCopy}
                     getFilterById={getFilterById}
                     activeDirectory={activeDirectory}
-                    language={languageLocal}
                     description={activeElement.description}
                     isDeveloperMode={isDeveloperMode}
                 />
@@ -397,7 +392,6 @@ function DirectoryContentDialog(
                         description={activeElement.description}
                         userProfile={userProfile}
                         activeDirectory={activeDirectory}
-                        language={languageLocal}
                         isDeveloperMode={isDeveloperMode}
                     />
                 );
@@ -413,7 +407,6 @@ function DirectoryContentDialog(
                         description={activeElement.description}
                         userProfile={userProfile}
                         activeDirectory={activeDirectory}
-                        language={languageLocal}
                     />
                 );
             }
@@ -428,7 +421,6 @@ function DirectoryContentDialog(
                         description={activeElement.description}
                         userProfile={userProfile}
                         activeDirectory={activeDirectory}
-                        language={languageLocal}
                     />
                 );
             }
@@ -443,7 +435,6 @@ function DirectoryContentDialog(
                         description={activeElement.description}
                         userProfile={userProfile}
                         activeDirectory={activeDirectory}
-                        language={languageLocal}
                         isDeveloperMode={isDeveloperMode}
                     />
                 );
@@ -459,7 +450,6 @@ function DirectoryContentDialog(
                         description={activeElement.description}
                         userProfile={userProfile}
                         activeDirectory={activeDirectory}
-                        language={languageLocal}
                     />
                 );
             }
@@ -474,7 +464,6 @@ function DirectoryContentDialog(
                         description={activeElement.description}
                         userProfile={userProfile}
                         activeDirectory={activeDirectory}
-                        language={languageLocal}
                         isDeveloperMode={isDeveloperMode}
                     />
                 );
@@ -490,7 +479,6 @@ function DirectoryContentDialog(
                         description={activeElement.description}
                         userProfile={userProfile}
                         activeDirectory={activeDirectory}
-                        language={languageLocal}
                     />
                 );
             }
