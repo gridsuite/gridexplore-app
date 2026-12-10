@@ -619,12 +619,12 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
             menuItems.push({
                 messageDescriptorId: 'unloadStudy',
                 callback: () => {
+                    handleCloseDialog();
                     unloadStudy(activeElement.elementUuid)
                         .then(() => {
                             snackInfo({
                                 messageTxt: intl.formatMessage({ id: 'studyUnloadingSucceeded' }),
                             });
-                            handleCloseDialog();
                         })
                         .catch((error) => {
                             snackWithFallback(snackError, error, {
