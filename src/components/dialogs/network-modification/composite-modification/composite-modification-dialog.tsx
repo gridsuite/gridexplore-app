@@ -15,7 +15,7 @@ import {
     BASE_MODIFICATION_TABLE_COLUMNS,
     CustomMuiDialog,
     FieldConstants,
-    getEditableModificationDialogs,
+    GetEditableModificationDialogs,
     ModificationType,
     ModificationDialog,
     NetworkModificationMetadata,
@@ -151,7 +151,7 @@ export default function CompositeModificationDialog({
         formState: { errors },
     } = methods;
 
-    const editableModificationDialogs = useMemo(() => getEditableModificationDialogs(intl), [intl]);
+    const editableModificationDialogs = useMemo(() => GetEditableModificationDialogs(intl), [intl]);
 
     const isModificationEditable = useCallback(
         (modificationType: ModificationType) => {
