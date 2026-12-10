@@ -30,6 +30,7 @@ import {
     ArchiveIcon,
     CommonContextualMenu,
     CommonContextualMenuProps,
+    downloadFile,
     ElementAttributes,
     ElementType,
     FilterCreationDialog,
@@ -56,7 +57,7 @@ import { FilterType } from '../../utils/elementType';
 import { isElementShared } from '../../utils/element-utils';
 import { useDeferredFetch, useMultipleDeferredFetch } from '../../utils/custom-hooks';
 import MoveDialog from '../dialogs/move-dialog';
-import { extractFilenameFromContentDisposition, triggerDownload, useDownloadUtils } from '../utils/downloadUtils';
+import { extractFilenameFromContentDisposition, useDownloadUtils } from '../utils/downloadUtils';
 import ExportCaseDialog from '../dialogs/export-case-dialog';
 import { setItemSelectionForCopy } from '../../redux/actions';
 import { useParameterState } from '../dialogs/use-parameters-dialog';
@@ -451,7 +452,7 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
             const response = await exportStudy(activeElement.elementUuid, activeElement.elementName);
             const fileName = extractFilenameFromContentDisposition(response, `${activeElement.elementName}.zip`);
             const blob = await response.blob();
-            triggerDownload({ blob, filename: fileName });
+            downloadFile(blob, fileName);
             snackInfo({
                 messageTxt: `${intl.formatMessage({ id: 'exportStudy' })} ${activeElement.elementName}`,
             });

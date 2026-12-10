@@ -5,11 +5,11 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { useSnackMessage } from '@gridsuite/commons-ui';
+import { downloadFile, useSnackMessage } from '@gridsuite/commons-ui';
 import { useCallback } from 'react';
 import { UUID } from 'node:crypto';
 import { useIntl } from 'react-intl';
-import { extractFilenameFromContentDisposition, triggerDownload } from '../components/utils/downloadUtils';
+import { extractFilenameFromContentDisposition } from '../components/utils/downloadUtils';
 import { fetchExportNetworkFile } from '../utils/rest-api';
 
 export function useExportDownload() {
@@ -22,7 +22,7 @@ export function useExportDownload() {
                 .then(async (response) => {
                     const filename = extractFilenameFromContentDisposition(response, 'export.zip');
                     const blob = await response.blob();
-                    triggerDownload({ blob, filename });
+                    downloadFile(blob, filename);
                     snackSuccess({
                         messageTxt: intl.formatMessage({ id: 'export.message.succeeded' }, { fileName: filename }),
                         persist: true,
