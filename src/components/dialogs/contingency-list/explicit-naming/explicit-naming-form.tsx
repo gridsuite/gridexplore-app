@@ -23,7 +23,7 @@ import {
     STATUS_COLUMN_ID,
 } from '@gridsuite/commons-ui';
 import { ColDef, SuppressKeyboardEventParams } from 'ag-grid-community';
-import { Alert, Box, Grid, Stack } from '@mui/material';
+import { Box, Grid, Stack } from '@mui/material';
 import { useSelector } from 'react-redux';
 import ChipsArrayEditor from '../../../utils/rhf-inputs/ag-grid-table-rhf/cell-editors/chips-array-editor';
 import { makeDefaultRowData } from '../contingency-list-utils';
@@ -178,11 +178,6 @@ export default function ExplicitNamingForm() {
                     />
                 </Grid>
             </Grid>
-            {fileErrorMessage && (
-                <Box>
-                    <Alert severity="error">{fileErrorMessage}</Alert>
-                </Box>
-            )}
             <Box sx={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
                 <CustomAgGridTable
                     ref={tableRef}
@@ -204,6 +199,7 @@ export default function ExplicitNamingForm() {
                         language: languageLocal,
                         getTableData,
                     }}
+                    fileErrorMessage={fileErrorMessage}
                 />
             </Box>
         </Stack>
