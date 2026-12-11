@@ -10,18 +10,19 @@ import * as yup from 'yup';
 import { ContingencyListType } from '../../../../utils/elementType';
 import { SideActionProps } from '../../../utils/rhf-inputs/ag-grid-table-rhf/cell-editors/chips-array-editor';
 
+export const isEmptyContingencyRow = (row: any) =>
+    !row[FieldConstants.CONTINGENCY_NAME] && !row[FieldConstants.EQUIPMENT_IDS]?.length;
+
+export const contingencyRowSchema = yup.object().shape({
+    [FieldConstants.CONTINGENCY_NAME]: yup.string().trim().required(),
+    [FieldConstants.EQUIPMENT_IDS]: yup.array().required().min(1),
+});
+
 const getExplicitNamingConditionSchema = (schema: yup.ArraySchema<any, any, any, any>) =>
     schema
         .min(1, 'contingencyTableContainAtLeastOneRowError')
-        .test(
-            'rowWithoutName',
-            'contingencyTablePartiallyDefinedError',
-            (array) => !array.some((row: any) => !row[FieldConstants.CONTINGENCY_NAME]?.trim())
-        )
-        .test(
-            'rowWithoutEquipments',
-            'contingencyTablePartiallyDefinedError',
-            (array) => !array.some((row: any) => !row[FieldConstants.EQUIPMENT_IDS]?.length)
+        .test('partiallyDefinedRow', 'contingencyTablePartiallyDefinedError', (array) =>
+            array.every((row: any) => contingencyRowSchema.isValidSync(row))
         );
 
 const getSchema = () =>
@@ -33,7 +34,7 @@ const getSchema = () =>
                 [FieldConstants.EQUIPMENT_IDS]: yup.array().of(yup.string().nullable()),
             })
         ) // we remove empty lines
-        .compact((row) => !row[FieldConstants.CONTINGENCY_NAME] && !row[FieldConstants.EQUIPMENT_IDS]?.length);
+        .compact(isEmptyContingencyRow);
 
 export const getExplicitNamingSchema = () => ({
     [FieldConstants.EQUIPMENT_TABLE]: getSchema().when([FieldConstants.CONTINGENCY_LIST_TYPE], {

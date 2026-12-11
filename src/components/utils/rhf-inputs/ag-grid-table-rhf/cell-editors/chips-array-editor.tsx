@@ -7,7 +7,7 @@
 
 import { forwardRef, useEffect } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
-import { FieldConstants, MultipleAutocompleteInput } from '@gridsuite/commons-ui';
+import { FieldConstants, findRowIndexByUuid, MultipleAutocompleteInput } from '@gridsuite/commons-ui';
 import { ColDef, GridApi, IRowNode } from 'ag-grid-community';
 import TableCellWrapper from './table-cell-wrapper';
 
@@ -32,11 +32,7 @@ type AgGridData = {
 const ChipsArrayEditor = forwardRef(({ ...props }: ChipsArrayEditorProps, ref) => {
     const { name, node, colDef, api, sideActionCallback } = props;
     const { control, getValues } = useFormContext();
-    const rows = (getValues(name) ?? []) as AgGridData[];
-
-    const indexByUuid = rows.findIndex(
-        (row) => row[FieldConstants.AG_GRID_ROW_UUID] === node.data?.[FieldConstants.AG_GRID_ROW_UUID]
-    );
+    const indexByUuid = findRowIndexByUuid(getValues(name), node.data);
 
     const cellName = `${name}.${indexByUuid}.${colDef.field}`;
     const valuesInChips = useWatch({ control, name: cellName, exact: true });
