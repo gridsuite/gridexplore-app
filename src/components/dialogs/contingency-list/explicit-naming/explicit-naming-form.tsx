@@ -19,6 +19,8 @@ import {
     getCsvDelimiter,
     PARAM_LANGUAGE,
     UniqueNameInput,
+    makeStatusColumnDef,
+    STATUS_COLUMN_ID,
 } from '@gridsuite/commons-ui';
 import { ColDef, SuppressKeyboardEventParams } from 'ag-grid-community';
 import { Alert, Box, Grid, Stack } from '@mui/material';
@@ -26,7 +28,7 @@ import { useSelector } from 'react-redux';
 import ChipsArrayEditor from '../../../utils/rhf-inputs/ag-grid-table-rhf/cell-editors/chips-array-editor';
 import { makeDefaultRowData } from '../contingency-list-utils';
 import { AGGRID_LOCALES } from '../../../../translations/not-intl/aggrid-locales';
-import { manageContingencyName } from './explicit-naming-utils';
+import { contingencyRowSchema, isEmptyContingencyRow, manageContingencyName } from './explicit-naming-utils';
 import { useParameterState } from '../../use-parameters-dialog';
 import { AppState } from '../../../../redux/types';
 
@@ -67,11 +69,22 @@ export default function ExplicitNamingForm() {
                 cellDataType: 'text',
                 editable: true,
             },
+            makeStatusColumnDef({
+                intl,
+                getValues,
+                name: FieldConstants.EQUIPMENT_TABLE,
+                rowSchema: contingencyRowSchema,
+                isIgnoredRow: isEmptyContingencyRow,
+                extraColDef: { flex: 0.5 },
+            }),
         ],
-        [intl]
+        [intl, getValues]
     );
 
-    const csvFileHeaders = useMemo(() => columnDefs.map((c) => c.headerName as string), [columnDefs]);
+    const csvFileHeaders = useMemo(
+        () => columnDefs.filter((c) => c.colId !== STATUS_COLUMN_ID).map((c) => c.headerName as string),
+        [columnDefs]
+    );
 
     const getDataFromCsvFile = useCallback(
         (csvData: Record<string, string>[]) => {
