@@ -9,7 +9,6 @@ import {
     backendFetch,
     backendFetchJson,
     backendFetchText,
-    ElementAttributes,
     ElementType,
     fetchElementNames,
     fetchEnv,
@@ -180,23 +179,6 @@ export function moveElementsToDirectory(elementsUuids: UUID[], targetDirectoryUu
             'Content-Type': 'application/json',
         },
         body: JSON.stringify(elementsUuids),
-    });
-}
-
-export function updateElement(elementUuid: UUID, elementType: ElementType, element: Partial<ElementAttributes>) {
-    console.info(`Updating element info for ${elementUuid}`);
-    const updateElementUrl = `${PREFIX_EXPLORE_SERVER_QUERIES}/v1/explore/elements/${elementUuid}`;
-    const elementToUpdate: Partial<ElementAttributes> = element;
-    if (elementType === ElementType.MODIFICATION) {
-        elementToUpdate.elementUuid = elementUuid;
-    }
-    return backendFetch(updateElementUrl, {
-        method: 'put',
-        headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(elementToUpdate),
     });
 }
 
@@ -572,6 +554,58 @@ export function fetchCompositeModificationContent(id: string) {
     });
 }
 
+// for each root network tag, the number of studies using the composite modification with that tag
+export function fetchRootNetworkTagsStudyCount(compositeModificationId: UUID): Promise<Record<string, number>> {
+    return backendFetchJson(
+        `${PREFIX_EXPLORE_SERVER_QUERIES}/v1/explore/composite-modifications/${compositeModificationId}/root-network-tags/study-count`,
+        {
+            method: 'get',
+        }
+    );
+}
+
+export function updateCompositeModificationActivation(
+    compositeModificationId: UUID,
+    childrenModificationUuids: UUID[],
+    active: boolean
+) {
+    const urlSearchParams = new URLSearchParams({ active: String(active) });
+    return backendFetch(
+        `${PREFIX_EXPLORE_SERVER_QUERIES}/v1/explore/composite-modifications/${compositeModificationId}/network-modifications/activation?${urlSearchParams.toString()}`,
+        {
+            method: 'put',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(childrenModificationUuids),
+        }
+    );
+}
+
+export function updateCompositeModificationApplicability(
+    compositeModificationId: UUID,
+    childrenModificationUuids: UUID[],
+    rootNetworkTag: string,
+    applicable: boolean
+) {
+    const urlSearchParams = new URLSearchParams({ rootNetworkTag, applicable: String(applicable) });
+    return backendFetch(
+        `${PREFIX_EXPLORE_SERVER_QUERIES}/v1/explore/composite-modifications/${compositeModificationId}/network-modifications/root-network-applicability?${urlSearchParams.toString()}`,
+        {
+            method: 'put',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(childrenModificationUuids),
+        }
+    );
+}
+
+export function deleteCompositeModificationRootNetworkTags(compositeModificationId: UUID, rootNetworkTags: string[]) {
+    const urlSearchParams = new URLSearchParams();
+    rootNetworkTags.forEach((tag) => urlSearchParams.append('rootNetworkTags', tag));
+    return backendFetch(
+        `${PREFIX_EXPLORE_SERVER_QUERIES}/v1/explore/composite-modifications/${compositeModificationId}/root-network-tags?${urlSearchParams.toString()}`,
+        { method: 'delete' }
+    );
+}
+
 export function saveCompositeModification(id: string, moidificationUuids: UUID[], name: string, description?: string) {
     const urlSearchParams = new URLSearchParams();
     urlSearchParams.append('name', name);
@@ -819,5 +853,13 @@ export function importStudy(studyName: string, description: string, archiveFile:
     return backendFetch(url, {
         method: 'post',
         body: formData,
+    });
+}
+
+export function unloadStudy(studyUuid: UUID) {
+    console.info('Unloading study %s', studyUuid);
+    const url = `${PREFIX_EXPLORE_SERVER_QUERIES}/v1/explore/studies/${encodeURIComponent(studyUuid)}/unload`;
+    return backendFetch(url, {
+        method: 'post',
     });
 }

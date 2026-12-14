@@ -32,22 +32,20 @@ type AgGridData = {
 const ChipsArrayEditor = forwardRef(({ ...props }: ChipsArrayEditorProps, ref) => {
     const { name, node, colDef, api, sideActionCallback } = props;
     const { control, getValues } = useFormContext();
+    const rows = (getValues(name) ?? []) as AgGridData[];
 
-    const getIndexInFormData = (nodeData: AgGridData | undefined) =>
-        getValues(name).findIndex(
-            (row: AgGridData) =>
-                nodeData && row[FieldConstants.AG_GRID_ROW_UUID] === nodeData[FieldConstants.AG_GRID_ROW_UUID]
-        );
+    const indexByUuid = rows.findIndex(
+        (row) => row[FieldConstants.AG_GRID_ROW_UUID] === node.data?.[FieldConstants.AG_GRID_ROW_UUID]
+    );
 
-    const cellName = `${name}.${getIndexInFormData(node.data)}.${colDef.field}`;
-
+    const cellName = `${name}.${indexByUuid}.${colDef.field}`;
     const valuesInChips = useWatch({ control, name: cellName, exact: true });
 
     useEffect(() => {
         sideActionCallback({ api, node });
     }, [valuesInChips, sideActionCallback, api, node]);
 
-    return (
+    return indexByUuid < 0 ? null : (
         <TableCellWrapper ref={ref} name={cellName}>
             <MultipleAutocompleteInput
                 name={cellName}

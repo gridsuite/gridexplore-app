@@ -21,7 +21,6 @@ import {
     ElementType,
     ExpertFilterEditionDialog,
     ExplicitNamingFilterEditionDialog,
-    isStudyMetadata,
     LoadFlowParametersEditionDialog,
     NetworkVisualizationsParametersEditionDialog,
     PARAM_LANGUAGE,
@@ -30,13 +29,14 @@ import {
     SecurityAnalysisParametersDialog,
     SensitivityAnalysisParametersDialog,
     ShortCircuitParametersEditionDialog,
+    updateElement,
     useSnackMessage,
     VoltageInitParametersEditionDialog,
 } from '@gridsuite/commons-ui';
 import type { CellClickedEvent } from 'ag-grid-community';
 import { useDispatch, useSelector } from 'react-redux';
 import { useIntl } from 'react-intl';
-import { fetchProcessConfig, getFilterById, updateElement, updateProcessConfig } from '../utils/rest-api';
+import { fetchProcessConfig, getFilterById, updateProcessConfig } from '../utils/rest-api';
 import { ContingencyListType, FilterType, NetworkModificationType } from '../utils/elementType';
 import CompositeModificationDialog from './dialogs/network-modification/composite-modification/composite-modification-dialog';
 import ExplicitNamingEditionDialog from './dialogs/contingency-list/explicit-naming/explicit-naming-edition-dialog';
@@ -45,8 +45,10 @@ import * as constants from '../utils/UIconstants';
 import type { AppState } from '../redux/types';
 import { useParameterState } from './dialogs/use-parameters-dialog';
 import type { useDirectoryContent } from '../hooks/useDirectoryContent';
+import { useStudyUrl } from '../hooks/use-study-url';
 import FilterBasedContingencyListDialog from './dialogs/contingency-list/filter-based/contingency-list-filter-based-dialog';
 import { DirectoryField } from './utils/directory-content-utils';
+import { isElementShared } from '../utils/element-utils';
 
 export type DirectoryContentDialogApi = {
     handleClick: (event: CellClickedEvent) => void;
@@ -90,22 +92,7 @@ function DirectoryContentDialog(
     const [elementName, setElementName] = useState('');
     const [elementDescription, setElementDescription] = useState('');
 
-    const appsAndUrls = useSelector((state: AppState) => state.appsAndUrls);
-    const getStudyUrl = useCallback(
-        (elementUuid: string) => {
-            const appStudy = appsAndUrls.find(isStudyMetadata);
-            if (appStudy) {
-                const studyResource = appStudy.resources?.find((resource) =>
-                    resource.types.includes(ElementType.STUDY)
-                );
-                if (studyResource) {
-                    return appStudy.url + studyResource.path.replace('{elementUuid}', elementUuid);
-                }
-            }
-            return null;
-        },
-        [appsAndUrls]
-    );
+    const getStudyUrl = useStudyUrl();
 
     const [openDescModificationDialog, setOpenDescModificationDialog] = useState(false);
     const handleDescDialogClose = useCallback(() => {
@@ -313,7 +300,7 @@ function DirectoryContentDialog(
                     description={elementDescription}
                     onClose={handleDescDialogClose}
                     updateElement={(data: Record<string, string>) =>
-                        updateElement(activeElement.elementUuid, activeElement.type, data)
+                        updateElement(activeElement.elementUuid, data, activeElement.type)
                     }
                     isReadOnly={!selectedDirectoryWritable}
                 />
@@ -330,6 +317,7 @@ function DirectoryContentDialog(
                     description={elementDescription}
                     broadcastChannel={broadcastChannel}
                     isReadOnly={!selectedDirectoryWritable}
+                    isShared={isElementShared(activeElement)}
                 />
             );
         }

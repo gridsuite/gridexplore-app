@@ -5,7 +5,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useIntl } from 'react-intl';
 import {
@@ -19,14 +19,17 @@ import {
     Settings as SettingsIcon,
 } from '@mui/icons-material';
 import {
+    CommonContextualMenu,
+    CommonContextualMenuProps,
     ElementAttributes,
     ElementType,
     FilterCreationDialog,
+    MenuItemType,
     PARAM_DEVELOPER_MODE,
     PARAM_LANGUAGE,
-    PermissionType,
     snackWithFallback,
     TreeViewFinderNodeProps,
+    updateElement,
     useSnackMessage,
 } from '@gridsuite/commons-ui';
 import type { UUID } from 'node:crypto';
@@ -41,10 +44,8 @@ import {
     insertDirectory,
     insertRootDirectory,
     moveElementsToDirectory,
-    updateElement,
 } from '../../utils/rest-api';
 
-import CommonContextualMenu, { CommonContextualMenuProps, MenuItemType } from './common-contextual-menu';
 import { useDeferredFetch } from '../../utils/custom-hooks';
 import ExplicitNamingCreationDialog from '../dialogs/contingency-list/explicit-naming/explicit-naming-creation-dialog';
 import CreateCaseDialog from '../dialogs/create-case-dialog/create-case-dialog';
@@ -52,7 +53,6 @@ import { useParameterState } from '../dialogs/use-parameters-dialog';
 import { AppState } from '../../redux/types';
 import MoveDialog from '../dialogs/move-dialog';
 import { buildPathToFromMap } from '../treeview-utils';
-import { checkPermissionOnDirectory } from './menus-utils';
 import DirectoryPropertiesDialog from '../dialogs/directory-properties/directory-properties-dialog';
 import { FilterType } from '../../utils/elementType';
 import FilterBasedContingencyListDialog from '../dialogs/contingency-list/filter-based/contingency-list-filter-based-dialog';
@@ -77,7 +77,6 @@ export default function DirectoryTreeContextualMenu(props: Readonly<DirectoryTre
     const { snackError } = useSnackMessage();
     const activeDirectory = useSelector((state: AppState) => state.activeDirectory);
     const treeData = useSelector((state: AppState) => state.treeData);
-    const [directoryWritable, setDirectoryWritable] = useState(false);
 
     const [languageLocal] = useParameterState(PARAM_LANGUAGE);
     const [isDeveloperMode] = useParameterState(PARAM_DEVELOPER_MODE);
@@ -188,25 +187,6 @@ export default function DirectoryTreeContextualMenu(props: Readonly<DirectoryTre
     // Allowance
     const showMenuFromEmptyZone = useCallback(() => !directory, [directory]);
 
-    useEffect(() => {
-        let isCurrent = true;
-        if (directory !== null) {
-            checkPermissionOnDirectory(directory, PermissionType.WRITE).then((b) => {
-                if (isCurrent) {
-                    setDirectoryWritable(b);
-                }
-            });
-        } else {
-            setDirectoryWritable(false);
-        }
-        return () => {
-            isCurrent = false;
-        };
-        // Keyed on the uuid: `directory` changes reference on every tree update, which would otherwise
-        // re-run this check.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [directory?.elementUuid]);
-
     const buildMenu = () => {
         // build menuItems here
         const menuItems: MenuItemType[] = [];
@@ -220,7 +200,7 @@ export default function DirectoryTreeContextualMenu(props: Readonly<DirectoryTre
             return menuItems;
         }
 
-        if (directory && directoryWritable) {
+        if (directory?.writePermission) {
             menuItems.push({
                 messageDescriptorId: 'createNewStudy',
                 callback: () => handleOpenDialog(DialogsId.ADD_NEW_STUDY),
@@ -277,7 +257,7 @@ export default function DirectoryTreeContextualMenu(props: Readonly<DirectoryTre
         }
 
         if (!restrictMenuItems) {
-            if (directory && directoryWritable) {
+            if (directory?.writePermission) {
                 menuItems.push(
                     {
                         messageDescriptorId: 'renameFolder',
@@ -301,7 +281,7 @@ export default function DirectoryTreeContextualMenu(props: Readonly<DirectoryTre
             }
         }
 
-        if (directory && directoryWritable) {
+        if (directory?.writePermission) {
             menuItems.push(
                 {
                     messageDescriptorId: 'paste',
@@ -411,7 +391,7 @@ export default function DirectoryTreeContextualMenu(props: Readonly<DirectoryTre
                             currentName={directory.elementName}
                             open
                             onClick={(newName: string) =>
-                                renameCB(directory.elementUuid, ElementType.DIRECTORY, { elementName: newName })
+                                renameCB(directory.elementUuid, { elementName: newName }, ElementType.DIRECTORY)
                             }
                             onClose={handleCloseDialog}
                             title={intl.formatMessage({
@@ -486,6 +466,11 @@ export default function DirectoryTreeContextualMenu(props: Readonly<DirectoryTre
                     menuItems={buildMenu()}
                     open={open && !hideMenu}
                     onClose={() => onClose()}
+                    sx={{
+                        '& .MuiMenuItem-root > .MuiListItemIcon-root': {
+                            minWidth: '25px !important',
+                        },
+                    }}
                 />
             )}
             {renderDialog()}
