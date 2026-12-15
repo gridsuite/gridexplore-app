@@ -13,7 +13,7 @@ import type { UUID } from 'node:crypto';
 import { AppState, UploadingElement } from '../redux/types';
 import { setUploadingElements } from '../redux/actions';
 import { useGetDirectoryElementsQuery, useGetElementsMetadataQuery } from '../redux/explore-api';
-import { useSelection } from './use-selected-directory';
+import { useSelection } from './use-selection';
 import { sortByElementName } from '../utils/element-utils';
 
 const isListedIn = (uploadingElement: UploadingElement, elements: ElementAttributes[]) =>

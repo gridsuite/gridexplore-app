@@ -13,7 +13,7 @@ import { SearchItem } from './search-item';
 import { ElementAttributesES } from '../../redux/types';
 import { SearchBarRenderInput } from './search-bar-render-input';
 import { SearchBarPaperDisplayedElementWarning } from './search-bar-displayed-element-warning';
-import { useSelection } from '../../hooks/use-selected-directory';
+import { useSelection } from '../../hooks/use-selection';
 
 export interface SearchBarProps {
     inputRef: RefObject<TextFieldProps>;

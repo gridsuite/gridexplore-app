@@ -30,7 +30,7 @@ import { AppState, UploadingElement } from '../../redux/types';
 import { importStudy, insertDirectory } from '../../utils/rest-api';
 import { addUploadingElement, removeUploadingElement } from '../../redux/actions';
 import PrefilledNameInput from './commons/prefilled-name-input';
-import { useSelection } from '../../hooks/use-selected-directory';
+import { useSelection } from '../../hooks/use-selection';
 
 interface ImportStudyDialogProps {
     open: boolean;

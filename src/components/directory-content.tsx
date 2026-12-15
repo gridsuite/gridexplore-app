@@ -23,7 +23,7 @@ import ContentContextualMenu from './menus/content-contextual-menu';
 import ContentToolbar from './toolbars/content-toolbar';
 import DirectoryTreeContextualMenu from './menus/directory-tree-contextual-menu';
 import { useDirectoryContent } from '../hooks/useDirectoryContent';
-import { useSelection } from '../hooks/use-selected-directory';
+import { useSelection } from '../hooks/use-selection';
 import { useGetRootDirectoriesQuery } from '../redux/explore-api';
 import {
     computeCheckedElements,

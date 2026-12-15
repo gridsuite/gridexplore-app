@@ -17,7 +17,7 @@ import {
 } from '@gridsuite/commons-ui';
 import type { UUID } from 'node:crypto';
 import { useDirectoryNotifications } from './use-directory-notifications';
-import { useSelection } from './use-selected-directory';
+import { useSelection } from './use-selection';
 import { exploreApi, useGetDirectoryElementsQuery, useGetRootDirectoriesQuery } from '../redux/explore-api';
 import { store } from '../redux/store';
 
@@ -60,12 +60,16 @@ async function settle() {
     }
 }
 
-async function notify(uuid: string, { isRoot = false, notificationType = 'UPDATE_DIRECTORY' } = {}) {
+async function notify({ directoryUuids = [] as string[], changedRoots = [] as string[] }) {
     await act(async () =>
         mockNotify(
             new MessageEvent('message', {
                 data: JSON.stringify({
-                    headers: { notificationType, directoriesInfos: JSON.stringify([{ uuid, isRoot }]) },
+                    headers: {
+                        notificationType: 'UPDATE_DIRECTORY',
+                        directoryUuids: JSON.stringify(directoryUuids),
+                        changedRoots: JSON.stringify(changedRoots),
+                    },
                 }),
             })
         )
@@ -99,26 +103,26 @@ describe('useDirectoryNotifications', () => {
     afterEach(() => act(() => root.unmount()));
 
     it('refetches only the displayed directories', async () => {
-        await notify('not-displayed');
+        await notify({ directoryUuids: ['not-displayed'] });
         expect(callsFor(fetchDirectoryContent, 'not-displayed')).toBe(0);
 
-        await notify(ROOT, { isRoot: true });
+        await notify({ directoryUuids: [ROOT] });
         expect(callsFor(fetchDirectoryContent, ROOT)).toBe(2); // initial load + refetch
     });
 
-    it('refetches the roots list only when a root is created, deleted or itself updated', async () => {
-        await notify(ROOT, { isRoot: true }); // an element added in a root
+    it('refetches the roots list only when a root itself changed', async () => {
+        await notify({ directoryUuids: [ROOT] }); // an element added in a root
         expect(callsFor(fetchRootFolders)).toBe(1);
 
-        await notify(ROOT, { isRoot: true, notificationType: 'UPDATE_ROOT_DIRECTORY' });
+        await notify({ changedRoots: [ROOT] });
         expect(callsFor(fetchRootFolders)).toBe(2);
     });
 
     it('refetches the path of the selection only when one of its ancestors changed', async () => {
-        await notify(SELECTED);
+        await notify({ directoryUuids: [SELECTED] });
         expect(callsFor(fetchDirectoryElementPath)).toBe(0);
 
-        await notify(ROOT, { isRoot: true });
+        await notify({ directoryUuids: [ROOT] });
         expect(callsFor(fetchDirectoryElementPath)).toBe(1);
     });
 });

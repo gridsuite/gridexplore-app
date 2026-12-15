@@ -26,12 +26,16 @@ export function sortByElementName<T extends Pick<ElementAttributes, 'elementName
     return [...elements].sort((a, b) => a.elementName.localeCompare(b.elementName));
 }
 
-// The server doesn't send parentUuid: it is filled in from where the elements are fetched.
+/**
+ * The server doesn't send parentUuid: it is filled in from where the elements are fetched.
+ */
 export function withParent(elements: ElementAttributes[], parentUuid: UUID | null): ElementAttributes[] {
     return elements.map((element) => ({ ...element, parentUuid }));
 }
 
-// Each element of a path (root first) has the previous one as parent.
+/**
+ * Each element of a path (root first) has the previous one as parent.
+ */
 export function withPathParents(path: ElementAttributes[]): ElementAttributes[] {
     return path.map((element, index) => ({ ...element, parentUuid: path[index - 1]?.elementUuid ?? null }));
 }

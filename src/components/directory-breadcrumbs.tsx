@@ -11,7 +11,7 @@ import { type ElementAttributes, mergeSx, type MuiStyles } from '@gridsuite/comm
 import { MouseEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useDispatch } from 'react-redux';
-import { useSelection } from '../hooks/use-selected-directory';
+import { useSelection } from '../hooks/use-selection';
 import { prefillElementPath } from '../redux/explore-api';
 import type { AppDispatch } from '../redux/store';
 

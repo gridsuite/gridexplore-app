@@ -11,44 +11,37 @@ import {
     CustomError,
     type ElementAttributes,
     NotificationsUrlKeys,
+    parseError,
     snackWithFallback,
     useNotificationsListener,
     useSnackMessage,
 } from '@gridsuite/commons-ui';
 import type { UUID } from 'node:crypto';
 import { skipToken } from '@reduxjs/toolkit/query/react';
-import { DirectoryInfos, isExportCaseNotification, NotificationType } from '../utils/notificationType';
+import { type DirectoryUpdateInfos, isExportCaseNotification } from '../utils/notificationType';
 import { exploreApi, useGetPathQuery } from '../redux/explore-api';
 import type { RootState } from '../redux/store';
-import { useSelection } from './use-selected-directory';
+import { useSelection } from './use-selection';
 
 type Tags = Parameters<typeof exploreApi.util.invalidateTags>[0];
 
-/** Notifications changing the roots list */
-const ROOTS_LIST_CHANGES = new Set([
-    NotificationType.ADD_DIRECTORY,
-    NotificationType.DELETE_DIRECTORY,
-    NotificationType.UPDATE_ROOT_DIRECTORY,
-]);
-
 /** Cached data made stale by a notification */
-function getStaleTags(type: NotificationType, directories: DirectoryInfos[]): Tags {
-    return directories.flatMap(({ uuid, isRoot }): Tags => [
-        ...(isRoot && ROOTS_LIST_CHANGES.has(type) ? (['RootDirectories'] as const) : []),
-        ...(type === NotificationType.UPDATE_DIRECTORY ? [{ type: 'DirectoryElements' as const, id: uuid }] : []),
-    ]);
+function getStaleTags({ directoryUuids, changedRoots }: DirectoryUpdateInfos): Tags {
+    return [
+        ...(changedRoots.length > 0 ? (['RootDirectories'] as const) : []),
+        ...directoryUuids.map((uuid) => ({ type: 'DirectoryElements' as const, id: uuid })),
+    ];
 }
 
 /**
- * Whether a notification changes the path (root first) of an element.
- * A change is notified through the parent directory, so a change in the path's last directory doesn't affect it.
- * A root has no parent: it is notified itself (UPDATE_ROOT_DIRECTORY, DELETE_DIRECTORY).
+ * Whether a notification changes the path (root first) of an element: its root itself changed, or the content of one
+ * of its directories but the last, where an element of the path may have been renamed, moved or deleted.
  */
-function changesPath(type: NotificationType, directories: DirectoryInfos[], path: ElementAttributes[]): boolean {
-    return directories.some(({ uuid }) => {
-        const index = path.findIndex((e) => e.elementUuid === uuid);
-        return index !== -1 && (type !== NotificationType.UPDATE_DIRECTORY || index < path.length - 1);
-    });
+function changesPath({ directoryUuids, changedRoots }: DirectoryUpdateInfos, path: ElementAttributes[]): boolean {
+    return path.some(
+        (e, index) =>
+            changedRoots.includes(e.elementUuid) || (index < path.length - 1 && directoryUuids.includes(e.elementUuid))
+    );
 }
 
 /** The element no longer exists for this user: deleted (404), or access lost (403). */
@@ -111,25 +104,24 @@ export function useDirectoryNotifications() {
                 return;
             }
             if (headers.error) {
-                snackError({
-                    messageTxt: headers.error,
+                snackWithFallback(snackError, parseError(headers.error), {
                     headerId: 'studyCreatingError',
                     headerValues: { studyName: ((headers.elementNames as string[]) ?? []).join(', ') },
                 });
             }
 
-            const notificationType = headers.notificationType as NotificationType;
-            const directories: DirectoryInfos[] = JSON.parse(headers.directoriesInfos ?? '[]');
+            const updateInfos: DirectoryUpdateInfos = {
+                directoryUuids: JSON.parse(headers.directoryUuids ?? '[]'),
+                changedRoots: JSON.parse(headers.changedRoots ?? '[]'),
+            };
             const state = store.getState();
             const getCachedPath = (elementUuid: UUID) =>
                 exploreApi.endpoints.getPath.select(elementUuid)(state).data ?? [];
             const staleCachedPaths = exploreApi.util
                 .selectCachedArgsForQuery(state, 'getPath')
-                .filter((uuid) => changesPath(notificationType, directories, getCachedPath(uuid)))
+                .filter((uuid) => changesPath(updateInfos, getCachedPath(uuid)))
                 .map((uuid) => ({ type: 'ElementPath' as const, id: uuid }));
-            dispatch(
-                exploreApi.util.invalidateTags([...getStaleTags(notificationType, directories), ...staleCachedPaths])
-            );
+            dispatch(exploreApi.util.invalidateTags([...getStaleTags(updateInfos), ...staleCachedPaths]));
         },
         [dispatch, store, snackError, snackWarning]
     );

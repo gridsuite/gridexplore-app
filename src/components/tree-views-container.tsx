@@ -18,7 +18,7 @@ import { ElementAttributesES } from '../redux/types';
 import { useExportNotification } from '../hooks/use-export-notification';
 import { useDirectoryNotifications } from '../hooks/use-directory-notifications';
 import { useGetRootDirectoriesQuery } from '../redux/explore-api';
-import { useSelection } from '../hooks/use-selected-directory';
+import { useSelection } from '../hooks/use-selection';
 
 const initialMousePosition = {
     mouseX: null,
@@ -157,8 +157,8 @@ export default function TreeViewsContainer() {
             owner: lastElement.owner,
             subdirectoriesCount: lastElement.subdirectoriesCount,
             lastModificationDate: lastElement.lastModificationDate,
-            pathName: urlElementPath.map((e) => e.elementName),
-            pathUuid: urlElementPath.map((e) => e.elementUuid),
+            pathName: urlElementPath.map((p) => p.elementName),
+            pathUuid: urlElementPath.map((p) => p.elementUuid),
         };
         dispatch(setSearchedElement(elementToHighlight));
     }, [urlElementPath, urlElementUuid, dispatch]);
