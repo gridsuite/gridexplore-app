@@ -4,14 +4,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-import { PopoverOrigin, PopoverPosition, PopoverProps, PopoverReference } from '@mui/material';
+import type { PopoverPosition, PopoverReference } from '@mui/material';
 
 export interface AnchorStatesType {
-    anchorEl?: PopoverProps['anchorEl'];
+    anchorEl?: Element | null;
     anchorReference?: PopoverReference;
     anchorPosition?: PopoverPosition;
-    anchorOrigin?: PopoverOrigin;
-    transformOrigin?: PopoverOrigin;
 }
 
 export const defaultAnchorStates: AnchorStatesType = {

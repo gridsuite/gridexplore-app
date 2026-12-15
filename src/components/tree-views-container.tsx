@@ -30,7 +30,7 @@ import {
     useSnackMessage,
 } from '@gridsuite/commons-ui';
 import type { UUID } from 'node:crypto';
-import { Box, type BoxProps, type PopoverOrigin, type PopoverPosition, type PopoverReference } from '@mui/material';
+import { Box, type BoxProps, type PopoverPosition, type PopoverReference } from '@mui/material';
 import {
     directoryUpdated,
     setActiveDirectory,
@@ -54,11 +54,6 @@ import { useDirectoryPathLoader } from '../hooks/use-directory-path-loader';
 const initialMousePosition = {
     mouseX: null,
     mouseY: null,
-};
-
-const anchorOrigin: PopoverOrigin = {
-    vertical: 'top',
-    horizontal: 'right',
 };
 
 const styles = {
@@ -763,7 +758,6 @@ export default function TreeViewsContainer({ sourceItemUuid }: { readonly source
                     anchorReference={anchorReference}
                     anchorPosition={anchorPosition}
                     anchorEl={anchorEl}
-                    anchorOrigin={anchorOrigin}
                     restrictMenuItems={false}
                 />
             </Box>
