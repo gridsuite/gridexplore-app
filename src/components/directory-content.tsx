@@ -227,8 +227,6 @@ export default function DirectoryContent() {
             onContextMenu(mouseEvent as unknown as MouseEvent<HTMLDivElement>, {
                 anchorReference: 'anchorEl',
                 anchorEl: mouseEvent.currentTarget,
-                anchorOrigin: { vertical: 'bottom', horizontal: 'left' },
-                transformOrigin: { vertical: 'top', horizontal: 'left' },
             }),
         [onContextMenu]
     );
@@ -238,8 +236,6 @@ export default function DirectoryContent() {
             onContextMenu(mouseEvent as unknown as MouseEvent<HTMLDivElement>, {
                 anchorReference: 'anchorEl',
                 anchorEl: mouseEvent.currentTarget,
-                anchorOrigin: { vertical: 'center', horizontal: 'right' },
-                transformOrigin: { vertical: 'center', horizontal: 'left' },
             }),
         [onContextMenu]
     );
