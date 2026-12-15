@@ -855,3 +855,11 @@ export function importStudy(studyName: string, description: string, archiveFile:
         body: formData,
     });
 }
+
+export function unloadStudy(studyUuid: UUID) {
+    console.info('Unloading study %s', studyUuid);
+    const url = `${PREFIX_EXPLORE_SERVER_QUERIES}/v1/explore/studies/${encodeURIComponent(studyUuid)}/unload`;
+    return backendFetch(url, {
+        method: 'post',
+    });
+}

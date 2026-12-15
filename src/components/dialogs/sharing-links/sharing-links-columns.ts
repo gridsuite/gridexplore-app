@@ -74,6 +74,7 @@ export const getColumnsDefinition = (intl: IntlShape): ColDef[] => [
         colId: NAME_COLUMN,
         field: 'elementName',
         cellRenderer: ElementNameCellRenderer,
+        flex: 2,
         ...enumColumn,
     }),
     makeAgGridCustomHeaderColumn<CustomAggridAutocompleteFilterParams>({
@@ -103,6 +104,7 @@ export const getColumnsDefinition = (intl: IntlShape): ColDef[] => [
         colId: 'ownerLabel',
         field: 'ownerLabel',
         cellRenderer: UserCellRenderer,
+        minWidth: 70,
         ...enumColumn,
     }),
     makeAgGridCustomHeaderColumn({
@@ -117,6 +119,7 @@ export const getColumnsDefinition = (intl: IntlShape): ColDef[] => [
         colId: 'lastModifiedByLabel',
         field: 'lastModifiedByLabel',
         cellRenderer: UserCellRenderer,
+        minWidth: 70,
         ...enumColumn,
     }),
 ];

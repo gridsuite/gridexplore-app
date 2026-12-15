@@ -162,7 +162,7 @@ export const getColumnsDefinition = (intl: IntlShape, theme: Theme): ColDef[] =>
         }),
         field: DirectoryField.LAST_UPDATE_DATE,
         cellRenderer: DateCellRenderer,
-        minWidth: 110,
+        minWidth: 120,
         initialFlex: 2,
     },
 ];

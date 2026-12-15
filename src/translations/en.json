@@ -39,6 +39,7 @@
     "uploadFileExceedingLimitSizeErrorMsg": "Selected file exceeds size limit ({maxSize} MB). \nPlease compress the file in zip, gzip or bzip2 format then try to upload it again",
     "creationInProgress": "creation in progress",
     "deletionInProgress": "deletion in progress",
+    "unloadingInProgress": "unloading in progress",
     "uploading": "upload in progress",
     "studyCreatingError": "An error occurred while creating the study: {studyName}",
     "ImportNewCase": "Upload a case",
@@ -225,6 +226,7 @@
     "export.message.started": "Export {fileName} started",
     "export.message.succeeded": "Export {fileName} succeeded",
     "export.message.failed": "Export file failed {error}",
+    "export.message.failed.header": "Export file failed",
     "PageNotFound": "Page not found",
     "export.button": "Export study",
     "exportStudy": "Export study succeeded",
@@ -232,5 +234,8 @@
     "importStudy": "Import a study",
     "uploadStudyErrorMsg": "Please upload study archive (.zip)",
     "studyImportError": "Error while importing study",
-    "infoContingencyCoupler": "Non-fictitious, open or closed, BREAKER and LOAD BREAKER switches that exclusively connect busbar sections together"
+    "infoContingencyCoupler": "Non-fictitious, open or closed, BREAKER and LOAD BREAKER switches that exclusively connect busbar sections together",
+    "unloadStudy": "Unload the study",
+    "studyUnloadingError": "Error while unloading study",
+    "studyUnloadingSucceeded": "Study unloading succeeded"
 }

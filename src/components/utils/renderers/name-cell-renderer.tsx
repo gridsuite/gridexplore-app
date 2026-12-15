@@ -22,8 +22,10 @@ const isCreating = (data: ElementAttributes) => data.status === ElementStatus.CR
 
 const isDeleting = (data: ElementAttributes) => data.status === ElementStatus.DELETING;
 
+const isUnloading = (data: ElementAttributes) => data.status === ElementStatus.UNLOADING;
+
 function isPending(data: ElementAttributes) {
-    return isCreating(data) || isDeleting(data);
+    return isCreating(data) || isDeleting(data) || isUnloading(data);
 }
 
 function getDisplayedElementName(
@@ -41,6 +43,9 @@ function getDisplayedElementName(
     }
     if (isCreating(data)) {
         return `${elementName}\n${formatMessage({ id: 'creationInProgress' })}`;
+    }
+    if (isUnloading(data)) {
+        return `${elementName}\n${formatMessage({ id: 'unloadingInProgress' })}`;
     }
     return childrenMetadata[elementUuid]?.elementName ?? elementName;
 }
@@ -93,7 +98,7 @@ export function NameCellRenderer({
         <Box sx={styles.tableCell}>
             {/* Icon */}
             {pending && <CircularProgress size={18} sx={styles.icon} />}
-            {metadata && !isDeleting(data) && getFileIcon(data.type, styles.icon)}
+            {metadata && !isDeleting(data) && !isUnloading(data) && getFileIcon(data.type, styles.icon)}
             {/* Name */}
             <OverflowableText
                 text={getDisplayedElementName(data, childrenMetadata, intl)}
