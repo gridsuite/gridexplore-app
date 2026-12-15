@@ -209,4 +209,3 @@ export default function TreeViewsContainer() {
         </>
     );
 }
-
