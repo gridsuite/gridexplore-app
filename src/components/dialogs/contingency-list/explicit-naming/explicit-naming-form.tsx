@@ -28,7 +28,12 @@ import { useSelector } from 'react-redux';
 import ChipsArrayEditor from '../../../utils/rhf-inputs/ag-grid-table-rhf/cell-editors/chips-array-editor';
 import { makeDefaultRowData } from '../contingency-list-utils';
 import { AGGRID_LOCALES } from '../../../../translations/not-intl/aggrid-locales';
-import { contingencyRowSchema, isEmptyContingencyRow, manageContingencyName } from './explicit-naming-utils';
+import {
+    contingencyRowSchema,
+    getDefaultContingencyName,
+    isEmptyContingencyRow,
+    manageContingencyName,
+} from './explicit-naming-utils';
 import { useParameterState } from '../../use-parameters-dialog';
 import { AppState } from '../../../../redux/types';
 
@@ -71,14 +76,12 @@ export default function ExplicitNamingForm() {
             },
             makeStatusColumnDef({
                 intl,
-                getValues,
-                name: FieldConstants.EQUIPMENT_TABLE,
                 rowSchema: contingencyRowSchema,
                 isIgnoredRow: isEmptyContingencyRow,
                 extraColDef: { flex: 0.5 },
             }),
         ],
-        [intl, getValues]
+        [intl]
     );
 
     const csvFileHeaders = useMemo(
@@ -89,15 +92,19 @@ export default function ExplicitNamingForm() {
     const getDataFromCsvFile = useCallback(
         (csvData: Record<string, string>[]) => {
             const [equipmentsHeader, contingencyHeader] = csvFileHeaders;
-            return csvData.map((row) => ({
-                [FieldConstants.AG_GRID_ROW_UUID]: uuid4(),
-                [FieldConstants.EQUIPMENT_IDS]:
-                    row[equipmentsHeader]
-                        ?.split('|')
-                        .map((n) => n.trim())
-                        .filter((n) => n) || undefined,
-                [FieldConstants.CONTINGENCY_NAME]: row[contingencyHeader]?.trim() || '',
-            }));
+            return csvData.map((row) => {
+                const equipmentIds = row[equipmentsHeader]
+                    ?.split('|')
+                    .map((n) => n.trim())
+                    .filter((n) => n);
+                return {
+                    [FieldConstants.AG_GRID_ROW_UUID]: uuid4(),
+                    [FieldConstants.EQUIPMENT_IDS]: equipmentIds || undefined,
+                    // filled here and not only by ChipsArrayEditor, which only runs for the rendered rows
+                    [FieldConstants.CONTINGENCY_NAME]:
+                        row[contingencyHeader]?.trim() || getDefaultContingencyName(equipmentIds) || '',
+                };
+            });
         },
         [csvFileHeaders]
     );
