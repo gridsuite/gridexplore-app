@@ -376,12 +376,13 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
             if (element.type === ElementType.CASE) {
                 return true; // Cases can always be downloaded
             }
-            // Spreadsheets and workspaces require developer mode
+            // Spreadsheets, workspaces and network area diagrams require developer mode
             return (
                 isDeveloperMode &&
                 (element.type === ElementType.SPREADSHEET_CONFIG ||
                     element.type === ElementType.SPREADSHEET_CONFIG_COLLECTION ||
-                    element.type === ElementType.WORKSPACE)
+                    element.type === ElementType.WORKSPACE ||
+                    element.type === ElementType.DIAGRAM_CONFIG)
             );
         });
         return hasDownloadableElement && noCreationInProgress();
