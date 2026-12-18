@@ -12,11 +12,13 @@ import type { UUID } from 'node:crypto';
 import {
     convertCase,
     downloadCase,
+    downloadDiagramConfig,
     downloadSpreadsheetConfig,
     downloadSpreadsheetConfigCollection,
     downloadWorkspace,
 } from '../../utils/rest-api';
 import { buildExportIdentifier, setExportSubscription } from '../../utils/case-export-utils';
+import { removeDiagramConfigIds } from '../../utils/diagram-config-utils';
 
 interface DownloadData {
     blob: Blob;
@@ -105,6 +107,14 @@ const downloadStrategies: { [key in ElementType]?: (element: ElementAttributes) 
             console.error('Error parsing JSON:', error);
             return { blob: await result.blob(), filename };
         }
+    },
+    [ElementType.DIAGRAM_CONFIG]: async (element: ElementAttributes) => {
+        const result = await downloadDiagramConfig(element.elementUuid);
+        const filename = `${element.elementName}.json`;
+        // Server generated ids are removed so that the file can be imported again as a new diagram config
+        const jsonContent = removeDiagramConfigIds(await result.json());
+        const blob = new Blob([JSON.stringify(jsonContent, null, 2)], { type: 'application/json' });
+        return { blob, filename };
     },
 };
 
