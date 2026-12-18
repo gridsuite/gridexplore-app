@@ -5,12 +5,10 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-// IDirectory is exactly an IElement, with a specific type value
 import type { UUID } from 'node:crypto';
 import {
     AuthenticationRouterErrorState,
     CommonStoreState,
-    ElementAttributes,
     ElementType,
     GsLang,
     GsLangUser,
@@ -20,10 +18,6 @@ import {
     PARAM_LANGUAGE,
     PARAM_THEME,
 } from '@gridsuite/commons-ui';
-
-export type IDirectory = ElementAttributes & {
-    type: ElementType.DIRECTORY;
-};
 
 export interface ElementAttributesES {
     id: UUID;
@@ -35,12 +29,6 @@ export interface ElementAttributesES {
     lastModificationDate: string;
     pathName: string[];
     pathUuid: UUID[];
-}
-
-export interface ITreeData {
-    rootDirectories: IDirectory[];
-    mapData: Record<string, IDirectory>;
-    initialized: boolean;
 }
 
 export type UploadingElement = {
@@ -67,14 +55,9 @@ export interface AppState extends CommonStoreState {
 
     appsAndUrls: Metadata[];
     activeDirectory?: UUID;
-    currentChildren?: ElementAttributes[];
-    selectedDirectory: ElementAttributes | null;
     searchedElement: ElementAttributesES | null;
-    treeData: ITreeData;
-    currentPath: ElementAttributes[];
     selectedFile: unknown | null;
     uploadingElements: Record<string, UploadingElement>;
-    directoryUpdated: { force: number; eventData: Record<string, Record<string, unknown>> };
     itemSelectionForCopy: ItemSelectionForCopy;
     reorderedColumns: string[];
 }

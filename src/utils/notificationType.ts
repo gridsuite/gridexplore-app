@@ -7,15 +7,15 @@
 import type { UUID } from 'node:crypto';
 
 export enum NotificationType {
-    DELETE_DIRECTORY = 'DELETE_DIRECTORY',
-    ADD_DIRECTORY = 'ADD_DIRECTORY',
-    UPDATE_DIRECTORY = 'UPDATE_DIRECTORY',
     CASE_EXPORT_FINISHED = 'caseExportFinished',
 }
 
-export interface DirectoryInfos {
-    uuid: UUID;
-    isRoot: boolean;
+/** What one operation updated, as notified by a directory update */
+export interface DirectoryUpdateInfos {
+    /** directories whose content changed */
+    directoryUuids: UUID[];
+    /** root directories which themselves changed (created, deleted, updated, moved, subdirectories): the roots list changed */
+    changedRoots: UUID[];
 }
 
 export interface ExportCaseEventData {
