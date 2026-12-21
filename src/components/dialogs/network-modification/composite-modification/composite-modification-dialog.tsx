@@ -165,6 +165,13 @@ export default function CompositeModificationDialog({
             if (!isModificationEditable(modification.type)) {
                 return;
             }
+            // special case for operating status: don't edit "Energize" ones cause the Form does not manage them for now
+            if (modification.type === ModificationType.OPERATING_STATUS_MODIFICATION) {
+                const { action } = JSON.parse(modification.messageValues);
+                if (action === 'ENERGISE_END_ONE' || action === 'ENERGISE_END_TWO') {
+                    return;
+                }
+            }
             setSelectedModification(modification);
         },
         [isModificationEditable]
