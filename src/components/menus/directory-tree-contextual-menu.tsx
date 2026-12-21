@@ -26,7 +26,6 @@ import {
     FilterCreationDialog,
     MenuItemType,
     PARAM_DEVELOPER_MODE,
-    PARAM_LANGUAGE,
     snackWithFallback,
     TreeViewFinderNodeProps,
     updateElement,
@@ -78,7 +77,6 @@ export default function DirectoryTreeContextualMenu(props: Readonly<DirectoryTre
     const activeDirectory = useSelector((state: AppState) => state.activeDirectory);
     const treeData = useSelector((state: AppState) => state.treeData);
 
-    const [languageLocal] = useParameterState(PARAM_LANGUAGE);
     const [isDeveloperMode] = useParameterState(PARAM_DEVELOPER_MODE);
 
     const handleOpenDialog = (dialogId: string) => {
@@ -422,7 +420,6 @@ export default function DirectoryTreeContextualMenu(props: Readonly<DirectoryTre
                         open
                         onClose={handleCloseDialog}
                         activeDirectory={activeDirectory}
-                        language={languageLocal}
                         filterType={FilterType.EXPLICIT_NAMING}
                         isDeveloperMode={isDeveloperMode}
                     />
@@ -433,7 +430,6 @@ export default function DirectoryTreeContextualMenu(props: Readonly<DirectoryTre
                         open
                         onClose={handleCloseDialog}
                         activeDirectory={activeDirectory}
-                        language={languageLocal}
                         filterType={FilterType.EXPERT}
                         isDeveloperMode={isDeveloperMode}
                     />
