@@ -11,7 +11,7 @@ import { skipToken } from '@reduxjs/toolkit/query/react';
 import { ElementAttributes, ElementType } from '@gridsuite/commons-ui';
 import type { UUID } from 'node:crypto';
 import { AppState, UploadingElement } from '../redux/types';
-import { removeUploadingElement, setUploadingElements } from '../redux/actions';
+import { removeUploadingElement } from '../redux/actions';
 import { useGetDirectoryElementsQuery, useGetElementsMetadataQuery } from '../redux/explore-api';
 import { useSelection } from './use-selection';
 import { sortByElementName } from '../utils/element-utils';
