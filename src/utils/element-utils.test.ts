@@ -7,7 +7,7 @@
 
 import { type ElementAttributes, ElementType } from '@gridsuite/commons-ui';
 import type { UUID } from 'node:crypto';
-import { sortByElementName, withParent, withPathParents } from './element-utils';
+import { buildPath, sortByElementName, withParent, withPathParents } from './element-utils';
 
 jest.mock('uuid', () => ({ v4: () => '00000000-0000-0000-0000-000000000000' }));
 
@@ -30,4 +30,15 @@ test('withPathParents sets each element of a path as the parent of the next one'
     const path = withPathParents([directory('root'), directory('child'), directory('grandchild')]);
 
     expect(path.map((e) => e.parentUuid)).toEqual([null, 'root', 'child']);
+});
+
+test('buildPath rebuilds the path, undefined if an ancestor is missing or in case of a cycle', () => {
+    const child = (elementUuid: string, parentUuid: string | null) =>
+        ({ ...directory(elementUuid), parentUuid }) as ElementAttributes;
+    const pathOf = (...elements: ElementAttributes[]) =>
+        buildPath(elements[0], new Map(elements.map((e) => [e.elementUuid, e])))?.map((e) => e.elementUuid);
+
+    expect(pathOf(child('c', 'b'), child('b', 'a'), child('a', null))).toEqual(['a', 'b', 'c']);
+    expect(pathOf(child('c', 'b'))).toBeUndefined();
+    expect(pathOf(child('a', 'b'), child('b', 'a'))).toBeUndefined();
 });

@@ -41,16 +41,20 @@ export function withPathParents(path: ElementAttributes[]): ElementAttributes[] 
 }
 
 /**
- * Path (root first) of an element, rebuilt from its ancestors by uuid; undefined if one of them is missing.
+ * Path (root first) of an element, rebuilt from its ancestors by uuid; undefined if one of them is missing, or if they
+ * form a cycle (listings being refreshed after a move).
  */
 export function buildPath(
     element: ElementAttributes,
     elementsByUuid: Map<UUID, ElementAttributes>
 ): ElementAttributes[] | undefined {
-    if (!element.parentUuid) {
-        return [element];
+    const path = [element];
+    while (path[0].parentUuid) {
+        const parentDirectory = elementsByUuid.get(path[0].parentUuid);
+        if (!parentDirectory || path.includes(parentDirectory)) {
+            return undefined;
+        }
+        path.unshift(parentDirectory);
     }
-    const parentDirectory = elementsByUuid.get(element.parentUuid);
-    const parentPath = parentDirectory && buildPath(parentDirectory, elementsByUuid);
-    return parentPath && [...parentPath, element];
+    return path;
 }
