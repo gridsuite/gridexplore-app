@@ -5,11 +5,10 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 import { useCallback, useEffect, useEffectEvent } from 'react';
-import { useDispatch, useStore } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router';
 import {
     CustomError,
-    type ElementAttributes,
     NotificationsUrlKeys,
     parseError,
     snackWithFallback,
@@ -20,7 +19,6 @@ import type { UUID } from 'node:crypto';
 import { skipToken } from '@reduxjs/toolkit/query/react';
 import { type DirectoryUpdateInfos, isExportCaseNotification, NotificationType } from '../utils/notificationType';
 import { exploreApi, useGetPathQuery } from '../redux/explore-api';
-import type { RootState } from '../redux/store';
 import { useSelection } from './use-selection';
 
 type Tags = Parameters<typeof exploreApi.util.invalidateTags>[0];
@@ -29,19 +27,9 @@ type Tags = Parameters<typeof exploreApi.util.invalidateTags>[0];
 function getStaleTags({ directoryUuids, changedRoots }: DirectoryUpdateInfos): Tags {
     return [
         ...(changedRoots.length > 0 ? (['RootDirectories'] as const) : []),
-        ...directoryUuids.map((uuid) => ({ type: 'DirectoryElements' as const, id: uuid })),
+        ...directoryUuids.map((id) => ({ type: 'DirectoryElements' as const, id })),
+        ...changedRoots.map((id) => ({ type: 'PathRoot' as const, id })),
     ];
-}
-
-/**
- * Whether a notification changes the path (root first) of an element: its root itself changed, or the content of one
- * of its directories but the last, where an element of the path may have been renamed, moved or deleted.
- */
-function changesPath({ directoryUuids, changedRoots }: DirectoryUpdateInfos, path: ElementAttributes[]): boolean {
-    return path.some(
-        (e, index) =>
-            changedRoots.includes(e.elementUuid) || (index < path.length - 1 && directoryUuids.includes(e.elementUuid))
-    );
 }
 
 /** The element no longer exists for this user: deleted (404), or access lost (403). */
@@ -84,7 +72,6 @@ function useUrlElementPathRecovery() {
  */
 export function useDirectoryNotifications() {
     const dispatch = useDispatch();
-    const store = useStore<RootState>();
     const { snackError, snackWarning } = useSnackMessage();
     useUrlElementPathRecovery();
 
@@ -110,16 +97,9 @@ export function useDirectoryNotifications() {
                 });
             }
 
-            const state = store.getState();
-            const getCachedPath = (elementUuid: UUID) =>
-                exploreApi.endpoints.getPath.select(elementUuid)(state).data ?? [];
-            const staleCachedPaths = exploreApi.util
-                .selectCachedArgsForQuery(state, 'getPath')
-                .filter((uuid) => changesPath(updateInfos, getCachedPath(uuid)))
-                .map((uuid) => ({ type: 'ElementPath' as const, id: uuid }));
-            dispatch(exploreApi.util.invalidateTags([...getStaleTags(updateInfos), ...staleCachedPaths]));
+            dispatch(exploreApi.util.invalidateTags(getStaleTags(updateInfos)));
         },
-        [dispatch, store, snackError, snackWarning]
+        [dispatch, snackError, snackWarning]
     );
 
     // notifications may have been missed while disconnected
