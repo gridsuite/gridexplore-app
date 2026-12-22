@@ -29,6 +29,7 @@ function getStaleTags({ directoryUuids, changedRoots }: DirectoryUpdateInfos): T
         ...(changedRoots.length > 0 ? (['RootDirectories'] as const) : []),
         ...directoryUuids.map((id) => ({ type: 'DirectoryElements' as const, id })),
         ...changedRoots.map((id) => ({ type: 'PathRoot' as const, id })),
+        { type: 'ElementPath' as const, id: 'Failed' },
     ];
 }
 

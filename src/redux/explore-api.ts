@@ -54,12 +54,14 @@ export const exploreApi = createApi({
                 toQueryResult(`path of element ${elementUuid}`, async () =>
                     withPathParents(await fetchDirectoryElementPath(elementUuid))
                 ),
-            providesTags: (path, _error, elementUuid) => [
+            providesTags: (path, error, elementUuid) => [
                 { type: 'ElementPath', id: elementUuid },
                 // renamed, moved or deleted in one of its directories
                 ...(path ?? []).slice(0, -1).map((e) => ({ type: 'DirectoryElements' as const, id: e.elementUuid })),
                 // its root itself changed
                 ...(path ?? []).slice(0, 1).map((e) => ({ type: 'PathRoot' as const, id: e.elementUuid })),
+                // its directories are unknown: retried on any directory notification
+                ...(error ? [{ type: 'ElementPath' as const, id: 'Failed' }] : []),
             ],
         }),
         // Metadata of a directory's elements, fetched once per elements fetch (identified by its timestamp)
