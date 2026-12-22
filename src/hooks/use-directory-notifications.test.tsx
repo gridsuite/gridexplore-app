@@ -65,11 +65,8 @@ async function notify({ directoryUuids = [] as string[], changedRoots = [] as st
         mockNotify(
             new MessageEvent('message', {
                 data: JSON.stringify({
-                    headers: {
-                        notificationType: 'UPDATE_DIRECTORY',
-                        directoryUuids: JSON.stringify(directoryUuids),
-                        changedRoots: JSON.stringify(changedRoots),
-                    },
+                    headers: { notificationType: 'UPDATE_DIRECTORY' },
+                    payload: JSON.stringify({ directoryUuids, changedRoots, elementUuids: [], elementNames: [] }),
                 }),
             })
         )

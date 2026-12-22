@@ -18,7 +18,7 @@ import {
 } from '@gridsuite/commons-ui';
 import type { UUID } from 'node:crypto';
 import { skipToken } from '@reduxjs/toolkit/query/react';
-import { type DirectoryUpdateInfos, isExportCaseNotification } from '../utils/notificationType';
+import { type DirectoryUpdateInfos, isExportCaseNotification, NotificationType } from '../utils/notificationType';
 import { exploreApi, useGetPathQuery } from '../redux/explore-api';
 import type { RootState } from '../redux/store';
 import { useSelection } from './use-selection';
@@ -103,17 +103,17 @@ export function useDirectoryNotifications() {
                 snackWarning({ messageId: headers.userMessage, messageValues: JSON.parse(payload) });
                 return;
             }
+            if (headers.notificationType !== NotificationType.UPDATE_DIRECTORY) {
+                return;
+            }
+            const updateInfos: DirectoryUpdateInfos = JSON.parse(payload);
             if (headers.error) {
                 snackWithFallback(snackError, parseError(headers.error), {
                     headerId: 'studyCreatingError',
-                    headerValues: { studyName: ((headers.elementNames as string[]) ?? []).join(', ') },
+                    headerValues: { studyName: updateInfos.elementNames.join(', ') },
                 });
             }
 
-            const updateInfos: DirectoryUpdateInfos = {
-                directoryUuids: JSON.parse(headers.directoryUuids ?? '[]'),
-                changedRoots: JSON.parse(headers.changedRoots ?? '[]'),
-            };
             const state = store.getState();
             const getCachedPath = (elementUuid: UUID) =>
                 exploreApi.endpoints.getPath.select(elementUuid)(state).data ?? [];
