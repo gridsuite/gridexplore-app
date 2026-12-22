@@ -19,14 +19,21 @@ import {
     getCsvDelimiter,
     PARAM_LANGUAGE,
     UniqueNameInput,
+    makeStatusColumnDef,
+    STATUS_COLUMN_ID,
 } from '@gridsuite/commons-ui';
 import { ColDef, SuppressKeyboardEventParams } from 'ag-grid-community';
-import { Alert, Box, Grid, Stack } from '@mui/material';
+import { Box, Grid, Stack } from '@mui/material';
 import { useSelector } from 'react-redux';
 import ChipsArrayEditor from '../../../utils/rhf-inputs/ag-grid-table-rhf/cell-editors/chips-array-editor';
 import { makeDefaultRowData } from '../contingency-list-utils';
 import { AGGRID_LOCALES } from '../../../../translations/not-intl/aggrid-locales';
-import { manageContingencyName } from './explicit-naming-utils';
+import {
+    contingencyRowSchema,
+    getDefaultContingencyName,
+    isEmptyContingencyRow,
+    manageContingencyName,
+} from './explicit-naming-utils';
 import { useParameterState } from '../../use-parameters-dialog';
 import { AppState } from '../../../../redux/types';
 
@@ -67,24 +74,37 @@ export default function ExplicitNamingForm() {
                 cellDataType: 'text',
                 editable: true,
             },
+            makeStatusColumnDef({
+                intl,
+                rowSchema: contingencyRowSchema,
+                isIgnoredRow: isEmptyContingencyRow,
+                extraColDef: { flex: 0.5 },
+            }),
         ],
         [intl]
     );
 
-    const csvFileHeaders = useMemo(() => columnDefs.map((c) => c.headerName as string), [columnDefs]);
+    const csvFileHeaders = useMemo(
+        () => columnDefs.filter((c) => c.colId !== STATUS_COLUMN_ID).map((c) => c.headerName as string),
+        [columnDefs]
+    );
 
     const getDataFromCsvFile = useCallback(
         (csvData: Record<string, string>[]) => {
             const [equipmentsHeader, contingencyHeader] = csvFileHeaders;
-            return csvData.map((row) => ({
-                [FieldConstants.AG_GRID_ROW_UUID]: uuid4(),
-                [FieldConstants.EQUIPMENT_IDS]:
-                    row[equipmentsHeader]
-                        ?.split('|')
-                        .map((n) => n.trim())
-                        .filter((n) => n) || undefined,
-                [FieldConstants.CONTINGENCY_NAME]: row[contingencyHeader]?.trim() || '',
-            }));
+            return csvData.map((row) => {
+                const equipmentIds = row[equipmentsHeader]
+                    ?.split('|')
+                    .map((n) => n.trim())
+                    .filter((n) => n);
+                return {
+                    [FieldConstants.AG_GRID_ROW_UUID]: uuid4(),
+                    [FieldConstants.EQUIPMENT_IDS]: equipmentIds || undefined,
+                    // filled here and not only by ChipsArrayEditor, which only runs for the rendered rows
+                    [FieldConstants.CONTINGENCY_NAME]:
+                        row[contingencyHeader]?.trim() || getDefaultContingencyName(equipmentIds) || '',
+                };
+            });
         },
         [csvFileHeaders]
     );
@@ -165,11 +185,6 @@ export default function ExplicitNamingForm() {
                     />
                 </Grid>
             </Grid>
-            {fileErrorMessage && (
-                <Box>
-                    <Alert severity="error">{fileErrorMessage}</Alert>
-                </Box>
-            )}
             <Box sx={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
                 <CustomAgGridTable
                     ref={tableRef}
@@ -191,6 +206,7 @@ export default function ExplicitNamingForm() {
                         language: languageLocal,
                         getTableData,
                     }}
+                    fileErrorMessage={fileErrorMessage}
                 />
             </Box>
         </Stack>

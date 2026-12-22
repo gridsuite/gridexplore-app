@@ -6,7 +6,13 @@
  */
 
 import { useIntl } from 'react-intl';
-import { ElementAttributes, ElementType, snackWithFallback, useSnackMessage } from '@gridsuite/commons-ui';
+import {
+    downloadFile,
+    ElementAttributes,
+    ElementType,
+    snackWithFallback,
+    useSnackMessage,
+} from '@gridsuite/commons-ui';
 import { useCallback, useState } from 'react';
 import type { UUID } from 'node:crypto';
 import {
@@ -35,17 +41,6 @@ export const extractFilenameFromContentDisposition = (response: Response, fallba
         }
     }
     return fallbackFilename;
-};
-
-export const triggerDownload = ({ blob, filename }: DownloadData): void => {
-    const href = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = href;
-    link.setAttribute('download', filename);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(href);
 };
 
 const downloadStrategies: { [key in ElementType]?: (element: ElementAttributes) => Promise<DownloadData> } = {
@@ -344,7 +339,7 @@ export function useDownloadUtils() {
                     if (downloadStrategy) {
                         // eslint-disable-next-line no-await-in-loop -- it's wanted because we don't want to download in parallel
                         const downloadData = await downloadStrategy(element);
-                        triggerDownload(downloadData);
+                        downloadFile(downloadData.blob, downloadData.filename);
                     }
                 } catch (error: unknown) {
                     handleDownloadError(element, error);
