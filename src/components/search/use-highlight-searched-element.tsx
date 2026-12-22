@@ -40,7 +40,8 @@ export function useHighlightSearchedElement(gridApi: GridApi<ElementAttributes> 
         [searchedElement, dispatch]
     );
 
-    const onGridReady = useCallback<NonNullable<GridOptions<ElementAttributes>['onGridReady']>>(
+    // the rows may arrive after the searched element: the table stays mounted while a directory loads
+    const onRowDataUpdated = useCallback<NonNullable<GridOptions<ElementAttributes>['onRowDataUpdated']>>(
         ({ api }) => {
             highlightElement(api);
         },
@@ -65,5 +66,5 @@ export function useHighlightSearchedElement(gridApi: GridApi<ElementAttributes> 
         [searchedElement?.id]
     );
 
-    return [onGridReady, getRowStyle] as const;
+    return [onRowDataUpdated, getRowStyle] as const;
 }

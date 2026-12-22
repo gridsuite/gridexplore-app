@@ -31,7 +31,7 @@ import { AGGRID_LOCALES } from '../translations/not-intl/aggrid-locales';
 
 export interface DirectoryContentTableProps extends Pick<
     AgGridReactProps<ElementAttributes>,
-    'getRowStyle' | 'onGridReady' | 'loading'
+    'getRowStyle' | 'onRowDataUpdated' | 'loading'
 > {
     gridRef: RefObject<AgGridReact<ElementAttributes> | null>;
     rows: ElementAttributes[];
@@ -93,7 +93,7 @@ export function DirectoryContentTable({
     handleCellContextualMenu,
     handleRowSelected,
     handleCellClick,
-    onGridReady,
+    onRowDataUpdated,
     colDef,
     context,
     loading,
@@ -181,7 +181,7 @@ export function DirectoryContentTable({
                 headerStyle: { paddingLeft: theme.spacing(1), paddingRight: 0 },
             }}
             sx={styles.grid}
-            onGridReady={onGridReady}
+            onRowDataUpdated={onRowDataUpdated}
             onCellContextMenu={handleCellContextualMenu}
             onCellClicked={handleCellClick}
             onRowSelected={handleRowSelected}

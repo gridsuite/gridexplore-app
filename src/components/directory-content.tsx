@@ -71,7 +71,7 @@ const styles = {
 export default function DirectoryContent() {
     const dispatch = useDispatch();
     const gridRef = useRef<AgGridReact<ElementAttributes> | null>(null);
-    const [onGridReady, getRowStyle] = useHighlightSearchedElement(gridRef?.current?.api ?? null);
+    const [onRowDataUpdated, getRowStyle] = useHighlightSearchedElement(gridRef?.current?.api ?? null);
 
     const [broadcastChannel] = useState(() => {
         const broadcast = new BroadcastChannel('itemCopyChannel');
@@ -284,7 +284,7 @@ export default function DirectoryContent() {
                 colDef={columnDefinitions}
                 context={gridContext}
                 getRowStyle={getRowStyle}
-                onGridReady={onGridReady}
+                onRowDataUpdated={onRowDataUpdated}
             />
         );
     };
