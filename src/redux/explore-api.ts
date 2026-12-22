@@ -17,10 +17,11 @@ import { buildPath, sortByElementName, withParent, withPathParents } from '../ut
 import { fetchElementsMetadata } from '../utils/elements-metadata';
 
 /** Runs a commons-ui fetcher as an RTK Query `queryFn`: its errors are kept as is, for `snackWithFallback`. */
-const toQueryResult = async <T>(fetcher: () => Promise<T>) => {
+const toQueryResult = async <T>(label: string, fetcher: () => Promise<T>) => {
     try {
         return { data: await fetcher() };
     } catch (error) {
+        console.warn(`Could not fetch ${label}`, error);
         return { error: error as Error };
     }
 };
@@ -35,19 +36,24 @@ export const exploreApi = createApi({
     tagTypes: ['RootDirectories', 'DirectoryElements', 'ElementPath'],
     endpoints: (build) => ({
         getRootDirectories: build.query<ElementAttributes[], void>({
-            queryFn: () => toQueryResult(async () => withParent(sortByElementName(await fetchRootFolders([])), null)),
+            queryFn: () =>
+                toQueryResult('root directories', async () =>
+                    withParent(sortByElementName(await fetchRootFolders([])), null)
+                ),
             providesTags: ['RootDirectories'],
         }),
         getDirectoryElements: build.query<ElementAttributes[], UUID>({
             queryFn: (directoryUuid) =>
-                toQueryResult(async () =>
+                toQueryResult(`elements of directory ${directoryUuid}`, async () =>
                     withParent(sortByElementName(await fetchDirectoryContent(directoryUuid)), directoryUuid)
                 ),
             providesTags: (_result, _error, directoryUuid) => [{ type: 'DirectoryElements', id: directoryUuid }],
         }),
         getPath: build.query<ElementAttributes[], UUID>({
             queryFn: (elementUuid) =>
-                toQueryResult(async () => withPathParents(await fetchDirectoryElementPath(elementUuid))),
+                toQueryResult(`path of element ${elementUuid}`, async () =>
+                    withPathParents(await fetchDirectoryElementPath(elementUuid))
+                ),
             providesTags: (_result, _error, elementUuid) => [{ type: 'ElementPath', id: elementUuid }],
         }),
         // Metadata of a directory's elements, fetched once per elements fetch (identified by its timestamp)
@@ -55,7 +61,8 @@ export const exploreApi = createApi({
             Record<UUID, ElementAttributes>,
             { directoryUuid: UUID; elementsFetchedAt: number; elements: ElementAttributes[] }
         >({
-            queryFn: ({ elements }) => toQueryResult(() => fetchElementsMetadata(elements)),
+            queryFn: ({ directoryUuid, elements }) =>
+                toQueryResult(`metadata of directory ${directoryUuid}`, () => fetchElementsMetadata(elements)),
             serializeQueryArgs: ({ queryArgs }) => `${queryArgs.directoryUuid}/${queryArgs.elementsFetchedAt}`,
         }),
     }),

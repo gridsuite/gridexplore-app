@@ -4,7 +4,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef } from 'react';
 import { useDispatch, useStore } from 'react-redux';
 import { useNavigate } from 'react-router';
 import {
@@ -59,28 +59,24 @@ function useUrlElementPathRecovery() {
     const { snackError } = useSnackMessage();
     // `data`: the last path fetched, kept on error
     const { data: lastPath, error } = useGetPathQuery(urlElementUuid ?? skipToken);
-    const knownPathRef = useRef<ElementAttributes[]>([]);
 
-    useEffect(() => {
-        if (lastPath && lastPath.at(-1)?.elementUuid === urlElementUuid) {
-            knownPathRef.current = lastPath; // kept while moving up through deleted parents
-        }
-    }, [lastPath, urlElementUuid]);
-
-    useEffect(() => {
-        if (!error || !urlElementUuid) {
-            return;
-        }
-        const urlElementIndex = knownPathRef.current.findIndex((e) => e.elementUuid === urlElementUuid);
-        if (urlElementIndex !== -1 && !isElementGone(error)) {
+    const onPathError = useEffectEvent((pathError: unknown, elementUuid: UUID) => {
+        const elementIndex = lastPath?.findIndex((e) => e.elementUuid === elementUuid) ?? -1;
+        if (elementIndex !== -1 && !isElementGone(pathError)) {
             return; // temporary failure: stay
         }
-        if (urlElementIndex === -1) {
-            snackWithFallback(snackError, error, { headerId: 'pathRetrievingError' });
+        if (elementIndex === -1) {
+            snackWithFallback(snackError, pathError, { headerId: 'pathRetrievingError' });
         }
-        const parentDirectory = urlElementIndex > 0 ? knownPathRef.current[urlElementIndex - 1] : undefined;
+        const parentDirectory = elementIndex > 0 ? lastPath?.[elementIndex - 1] : undefined;
         void navigate(parentDirectory ? `/elements/${parentDirectory.elementUuid}` : '/', { replace: true });
-    }, [error, urlElementUuid, snackError, navigate]);
+    });
+
+    useEffect(() => {
+        if (error && urlElementUuid) {
+            onPathError(error, urlElementUuid);
+        }
+    }, [error, urlElementUuid]);
 }
 
 /**

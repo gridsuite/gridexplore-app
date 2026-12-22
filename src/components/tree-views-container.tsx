@@ -50,7 +50,7 @@ export default function TreeViewsContainer() {
     const [openDirectoryMenu, setOpenDirectoryMenu] = useState(false);
     const [menuDirectory, setMenuDirectory] = useState<ElementAttributes | null>(null);
 
-    const { currentData: rootDirectories, error: rootDirectoriesError } = useGetRootDirectoriesQuery();
+    const { currentData: rootDirectories } = useGetRootDirectoriesQuery();
     const { urlElementUuid, urlElementPath } = useSelection();
 
     useDirectoryNotifications();
@@ -128,12 +128,6 @@ export default function TreeViewsContainer() {
         },
         [handleCloseDirectoryMenu, openDialog]
     );
-
-    useEffect(() => {
-        if (rootDirectoriesError) {
-            console.warn(`Could not fetch roots ${rootDirectoriesError.message}`);
-        }
-    }, [rootDirectoriesError]);
 
     // An element (not a directory) in the URL is highlighted in its directory.
     const highlightedUuidRef = useRef<UUID | undefined>(undefined);

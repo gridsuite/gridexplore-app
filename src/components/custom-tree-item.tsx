@@ -40,8 +40,6 @@ const CustomTreeItem = forwardRef(function CustomTreeItemInner(props: CustomTree
     const isMenuOpen = activeDirectory === node.elementUuid;
     const { value: hover, setTrue: enableHover, setFalse: disableHover, setValue: setHover } = useStateBoolean(false);
     const [isLinkCopied, setIsLinkCopied] = useState<boolean>(false);
-    // the loaded content is more up to date than the count from the parent's listing
-    const hasSubdirectories = subdirectories ? subdirectories.length > 0 : node.subdirectoriesCount > 0;
 
     const handleExpansionClick = useCallback<MouseEventHandler>(
         (event) => {
@@ -127,15 +125,11 @@ const CustomTreeItem = forwardRef(function CustomTreeItemInner(props: CustomTree
             }
             sx={styles?.treeItemRoot}
         >
-            {isExpanded &&
-                subdirectories?.map((childNode) => (
-                    // @ts-ignore : TS issue with the ref
-                    <CustomTreeItem {...props} key={childNode.elementUuid} node={childNode} />
-                ))}
+            {subdirectories?.map((childNode) => (
+                <CustomTreeItem {...props} key={childNode.elementUuid} node={childNode} />
+            ))}
             {/* Placeholder to simulate children so MUI TreeItem displays the expand icon before data is loaded */}
-            {!(isExpanded && subdirectories?.length) && hasSubdirectories && (
-                <span key="placeholder" style={{ display: 'none' }} />
-            )}
+            {!subdirectories && node.subdirectoriesCount > 0 && <span key="placeholder" style={{ display: 'none' }} />}
         </TreeItem>
     );
 });

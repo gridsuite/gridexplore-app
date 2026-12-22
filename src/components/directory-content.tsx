@@ -258,17 +258,18 @@ export default function DirectoryContent() {
     const showsTable = !!selectedDirectory && !isEmptyDirectory && (isLoading || !!rows);
 
     const renderDirectoryContent = () => {
-        // No directory selected
-        if (!selectedDirectory || (!rows && !isLoading)) {
+        // Empty directory then render a specific content
+        if (isEmptyDirectory) {
+            return <EmptyDirectory onCreateElementButtonClick={handleEmptyDirectoryClick} />;
+        }
+
+        // No directory selected, or its content failed to load
+        if (!showsTable) {
+            // No root directory exists yet: prompt the user to create the first one
             if (rootDirectories?.length === 0) {
                 return <NoContentDirectory handleOpenDialog={handleOpenDialog} />;
             }
             return undefined;
-        }
-
-        // Empty directory then render a specific content
-        if (isEmptyDirectory) {
-            return <EmptyDirectory onCreateElementButtonClick={handleEmptyDirectoryClick} />;
         }
 
         // Finally, if we have some elements, then render the table

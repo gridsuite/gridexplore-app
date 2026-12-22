@@ -11,7 +11,7 @@ import { skipToken } from '@reduxjs/toolkit/query/react';
 import { ElementAttributes, ElementType } from '@gridsuite/commons-ui';
 import type { UUID } from 'node:crypto';
 import { AppState, UploadingElement } from '../redux/types';
-import { setUploadingElements } from '../redux/actions';
+import { removeUploadingElement, setUploadingElements } from '../redux/actions';
 import { useGetDirectoryElementsQuery, useGetElementsMetadataQuery } from '../redux/explore-api';
 import { useSelection } from './use-selection';
 import { sortByElementName } from '../utils/element-utils';
@@ -22,7 +22,7 @@ const isListedIn = (uploadingElement: UploadingElement, elements: ElementAttribu
 /**
  * Elements (non-directories) of the selected directory, with the elements still uploading into it.
  */
-const useCurrentChildren = () => {
+const useSelectedDirectoryElements = () => {
     const dispatch = useDispatch();
     const { selectedDirectory } = useSelection();
     const {
@@ -44,17 +44,15 @@ const useCurrentChildren = () => {
 
     // an upload succeeded once its element is listed: it is no longer an uploading element
     useEffect(() => {
-        const uploadedElements = uploadingElementsInDirectory.filter(
-            (uploadingElement) => elements && isListedIn(uploadingElement, elements)
-        );
-        if (uploadedElements.length > 0) {
-            const stillUploadingElements = { ...uploadingElements };
-            uploadedElements.forEach((uploadedElement) => delete stillUploadingElements[uploadedElement.id]);
-            dispatch(setUploadingElements(stillUploadingElements));
+        if (!elements) {
+            return;
         }
-    }, [dispatch, elements, uploadingElements, uploadingElementsInDirectory]);
+        uploadingElementsInDirectory
+            .filter((uploadingElement) => isListedIn(uploadingElement, elements))
+            .forEach((uploadedElement) => dispatch(removeUploadingElement(uploadedElement)));
+    }, [dispatch, elements, uploadingElementsInDirectory]);
 
-    const currentChildren = useMemo(() => {
+    const listedAndUploadingElements = useMemo(() => {
         if (!elements) {
             return undefined;
         }
@@ -71,7 +69,7 @@ const useCurrentChildren = () => {
         directoryUuid: selectedDirectory?.elementUuid,
         elements,
         elementsFetchedAt: directoryElements ? fulfilledTimeStamp : undefined,
-        currentChildren,
+        currentChildren: listedAndUploadingElements,
         isContentPending: !!selectedDirectory && !directoryElements && !isError,
     };
 };
@@ -81,7 +79,8 @@ type ElementsMetadata = Record<UUID, ElementAttributes>;
 const NO_ELEMENTS_METADATA: ElementsMetadata = {};
 
 export const useDirectoryContent = () => {
-    const { directoryUuid, elements, elementsFetchedAt, currentChildren, isContentPending } = useCurrentChildren();
+    const { directoryUuid, elements, elementsFetchedAt, currentChildren, isContentPending } =
+        useSelectedDirectoryElements();
     // `data`: the previous metadata is kept while refreshing (rows are matched by element).
     const { data: childrenMetadata = NO_ELEMENTS_METADATA, isError: isMetadataError } = useGetElementsMetadataQuery(
         directoryUuid && elementsFetchedAt && elements?.length
@@ -90,7 +89,7 @@ export const useDirectoryContent = () => {
     );
 
     // TODO remove this when currentChildren and metadata are fetched at once
-    const currentChildrenWithOwnerNames = useMemo(() => {
+    const directoryElementsWithMetadata = useMemo(() => {
         if (!currentChildren) {
             return currentChildren;
         }
@@ -106,5 +105,5 @@ export const useDirectoryContent = () => {
         !!elements?.length && !isMetadataError && !elements.some((e) => childrenMetadata[e.elementUuid]);
     const isLoading = isContentPending || isMetadataPending;
 
-    return [currentChildrenWithOwnerNames, childrenMetadata, isLoading] as const;
+    return [directoryElementsWithMetadata, childrenMetadata, isLoading] as const;
 };

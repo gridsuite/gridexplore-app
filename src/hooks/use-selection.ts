@@ -37,6 +37,9 @@ export function useSelection() {
             return null;
         }
         const parentElements = parentDirectory ? parentDirectoryElements : rootDirectories;
+        // The path endpoint doesn't return the user's permissions, so `lastDirectory` doesn't have the permissions data.
+        // We look for the same directory in its parent's listing, which includes them.
+        // While that listing is loading, we fall back to `lastDirectory`, which is treated as read-only.
         return parentElements?.find((e) => e.elementUuid === lastDirectory.elementUuid) ?? lastDirectory;
     }, [lastDirectory, parentDirectory, parentDirectoryElements, rootDirectories]);
 
