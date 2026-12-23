@@ -85,13 +85,17 @@ export const {
 
 type ExploreApiState = { [exploreApi.reducerPath]: ReturnType<typeof exploreApi.reducer> };
 
+// Only the up-to-date listings: one being refetched, or whose refetch failed, may still hold an element since moved
 const selectCachedDirectoryElements = (state: ExploreApiState) => {
     const { getRootDirectories, getDirectoryElements } = exploreApi.endpoints;
-    const rootDirectories = getRootDirectories.select()(state).data ?? [];
-    const cachedDirectoryElements = exploreApi.util
-        .selectCachedArgsForQuery(state, 'getDirectoryElements')
-        .flatMap((uuid) => getDirectoryElements.select(uuid)(state).data ?? []);
-    return new Map([...rootDirectories, ...cachedDirectoryElements].map((e) => [e.elementUuid, e]));
+    const cachedListings = [
+        getRootDirectories.select()(state),
+        ...exploreApi.util
+            .selectCachedArgsForQuery(state, 'getDirectoryElements')
+            .map((uuid) => getDirectoryElements.select(uuid)(state)),
+    ];
+    const elements = cachedListings.flatMap((listing) => (listing.isSuccess ? listing.data : []));
+    return new Map(elements.map((e) => [e.elementUuid, e]));
 };
 
 // Caches the path of an element from the cached directory listings, when its ancestors' listings are all cached
