@@ -30,12 +30,12 @@ import {
     ArchiveIcon,
     CommonContextualMenu,
     CommonContextualMenuProps,
+    downloadFile,
     ElementAttributes,
     ElementType,
     FilterCreationDialog,
     MenuItemType,
     PARAM_DEVELOPER_MODE,
-    PARAM_LANGUAGE,
     snackWithFallback,
     TreeViewFinderNodeProps,
     updateElement,
@@ -56,7 +56,7 @@ import { FilterType } from '../../utils/elementType';
 import { isElementShared } from '../../utils/element-utils';
 import { useDeferredFetch, useMultipleDeferredFetch } from '../../utils/custom-hooks';
 import MoveDialog from '../dialogs/move-dialog';
-import { extractFilenameFromContentDisposition, triggerDownload, useDownloadUtils } from '../utils/downloadUtils';
+import { extractFilenameFromContentDisposition, useDownloadUtils } from '../utils/downloadUtils';
 import ExportCaseDialog from '../dialogs/export-case-dialog';
 import { setItemSelectionForCopy } from '../../redux/actions';
 import { useParameterState } from '../dialogs/use-parameters-dialog';
@@ -100,8 +100,6 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
     const selectedDirectory = useSelector((state: AppState) => state.selectedDirectory);
     const [hideMenu, setHideMenu] = useState(false);
     const { downloadElements, handleConvertCases, stopCasesExports } = useDownloadUtils();
-
-    const [languageLocal] = useParameterState(PARAM_LANGUAGE);
 
     const handleOpenDialog = useCallback(
         (dialogId: string) => {
@@ -451,7 +449,7 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
             const response = await exportStudy(activeElement.elementUuid, activeElement.elementName);
             const fileName = extractFilenameFromContentDisposition(response, `${activeElement.elementName}.zip`);
             const blob = await response.blob();
-            triggerDownload({ blob, filename: fileName });
+            downloadFile(blob, fileName);
             snackInfo({
                 messageTxt: `${intl.formatMessage({ id: 'exportStudy' })} ${activeElement.elementName}`,
             });
@@ -750,7 +748,6 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
                             equipmentType: activeElement.specificMetadata.equipmentType,
                         }}
                         activeDirectory={activeDirectory}
-                        language={languageLocal}
                         filterType={FilterType.EXPLICIT_NAMING}
                         isDeveloperMode={isDeveloperMode}
                     />
