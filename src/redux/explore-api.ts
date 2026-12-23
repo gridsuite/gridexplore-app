@@ -110,6 +110,8 @@ export const prefillElementPath =
         const element = cachedElements.get(elementUuid);
         const path = element && buildPath(element, cachedElements);
         if (path) {
-            void dispatch(exploreApi.util.upsertQueryData('getPath', elementUuid, path));
+            // as from the path endpoint, without the user's permissions: only the listings provide them
+            const pathWithoutPermissions = path.map((e) => ({ ...e, writePermission: undefined }));
+            void dispatch(exploreApi.util.upsertQueryData('getPath', elementUuid, pathWithoutPermissions));
         }
     };
