@@ -7,7 +7,7 @@
 
 import { useIntl } from 'react-intl';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { FieldValues, useFormContext, UseFieldArrayReturn } from 'react-hook-form';
+import { FieldValues, useFormContext, UseFieldArrayReturn, useWatch } from 'react-hook-form';
 import { v4 as uuid4 } from 'uuid';
 import {
     CsvDownloadButton,
@@ -29,7 +29,7 @@ import ChipsArrayEditor from '../../../utils/rhf-inputs/ag-grid-table-rhf/cell-e
 import { makeDefaultRowData } from '../contingency-list-utils';
 import { AGGRID_LOCALES } from '../../../../translations/not-intl/aggrid-locales';
 import {
-    contingencyRowSchema,
+    getExplicitNamingRowSchema,
     getDefaultContingencyName,
     isEmptyContingencyRow,
     manageContingencyName,
@@ -46,10 +46,14 @@ export default function ExplicitNamingForm() {
     const intl = useIntl();
     const activeDirectory = useSelector((state: AppState) => state.activeDirectory);
     const [languageLocal] = useParameterState(PARAM_LANGUAGE);
-    const { getValues } = useFormContext();
+    const { control, getValues } = useFormContext();
     const tableRef = useRef<UseFieldArrayReturn<FieldValues, string>>(null);
     const [selectedFile, setSelectedFile] = useState<File | undefined>();
     const [fileErrorMessage, setFileErrorMessage] = useState<string | undefined>();
+    const equipmentRows = useWatch({
+        control,
+        name: FieldConstants.EQUIPMENT_TABLE,
+    }) as Record<string, any>[] | undefined;
     const columnDefs = useMemo<ColDef[]>(
         () => [
             {
@@ -76,12 +80,12 @@ export default function ExplicitNamingForm() {
             },
             makeStatusColumnDef({
                 intl,
-                rowSchema: contingencyRowSchema,
+                rowSchema: getExplicitNamingRowSchema(equipmentRows),
                 isIgnoredRow: isEmptyContingencyRow,
                 extraColDef: { flex: 0.5 },
             }),
         ],
-        [intl]
+        [intl, equipmentRows]
     );
 
     const csvFileHeaders = useMemo(
