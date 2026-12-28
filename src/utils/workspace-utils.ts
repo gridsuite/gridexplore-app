@@ -11,6 +11,9 @@ import { isJsonObject, type JsonObject } from './diagram-config-utils';
 const isPanel = (value: unknown): boolean =>
     isJsonObject(value) && typeof value.type === 'string' && (value.type !== 'NAD' || isJsonObject(value.nadConfig));
 
+const isFilter = (value: unknown): boolean =>
+    isJsonObject(value) && typeof value.uuid === 'string' && isJsonObject(value.content);
+
 /**
  * Parses and checks the content of an imported workspace file. Only its shape is checked here, the server checks the rest.
  * Throws an error if the content is not a valid workspace.
@@ -20,7 +23,8 @@ export const parseWorkspace = (content: string): JsonObject => {
     if (
         !isJsonObject(parsed) ||
         typeof parsed.name !== 'string' ||
-        !(Array.isArray(parsed.panels) && parsed.panels.every(isPanel))
+        !(Array.isArray(parsed.panels) && parsed.panels.every(isPanel)) ||
+        (parsed.filters !== undefined && !(Array.isArray(parsed.filters) && parsed.filters.every(isFilter)))
     ) {
         throw new Error('Invalid workspace');
     }
