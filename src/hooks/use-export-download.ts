@@ -5,7 +5,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { downloadFile, useSnackMessage } from '@gridsuite/commons-ui';
+import { downloadFile, snackWithFallback, useSnackMessage } from '@gridsuite/commons-ui';
 import { useCallback } from 'react';
 import { UUID } from 'node:crypto';
 import { useIntl } from 'react-intl';
@@ -28,9 +28,7 @@ export function useExportDownload() {
                     });
                 })
                 .catch((error: Error) => {
-                    snackError({
-                        messageTxt: intl.formatMessage({ id: 'export.message.failed' }, { error: error.message }),
-                    });
+                    snackWithFallback(snackError, error, { headerId: 'export.message.failed.header' });
                 });
         },
         [intl, snackError, snackSuccess]

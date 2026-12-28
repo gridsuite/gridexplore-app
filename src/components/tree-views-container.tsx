@@ -736,10 +736,7 @@ export default function TreeViewsContainer({ sourceItemUuid }: { readonly source
                 if (cancelled) {
                     return;
                 }
-                snackError({
-                    messageTxt: error.message,
-                    headerId: 'pathRetrievingError',
-                });
+                snackWithFallback(snackError, error, { headerId: 'pathRetrievingError' });
             }
         })();
         return () => {

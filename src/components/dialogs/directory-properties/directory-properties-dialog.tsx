@@ -166,12 +166,9 @@ function DirectoryPropertiesDialog({ open, onClose, directory }: Readonly<Direct
                 ];
 
                 handleClose();
-                updateDirectoryPermissions(directory.elementUuid, permissions);
+                await updateDirectoryPermissions(directory.elementUuid, permissions);
             } catch (error: any) {
-                snackError({
-                    messageTxt: error.message,
-                    headerId: 'directoryPermissionsUpdateError',
-                });
+                snackWithFallback(snackError, error, { headerId: 'directoryPermissionsUpdateError' });
             }
         },
         [directory?.elementUuid, handleClose, snackError]

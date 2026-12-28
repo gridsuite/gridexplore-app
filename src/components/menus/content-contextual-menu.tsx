@@ -454,8 +454,8 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
                 messageTxt: `${intl.formatMessage({ id: 'exportStudy' })} ${activeElement.elementName}`,
             });
             handleCloseDialog();
-        } catch {
-            snackError({ headerId: 'exportStudyFailed' });
+        } catch (error) {
+            snackWithFallback(snackError, error, { headerId: 'exportStudyFailed' });
         } finally {
             setIsExportingStudy(false);
         }
