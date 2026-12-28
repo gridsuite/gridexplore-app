@@ -11,7 +11,6 @@ import { useSelector } from 'react-redux';
 import {
     CustomMuiDialog,
     DescriptionField,
-    ElementType,
     ErrorInput,
     FieldConstants,
     FieldErrorAlert,
@@ -26,45 +25,43 @@ import { FieldValues, useController, useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { AppState } from '../../redux/types';
-import { createDiagramConfig } from '../../utils/rest-api';
-import { parseDiagramConfig } from '../../utils/diagram-config-utils';
 import PrefilledNameInput from './commons/prefilled-name-input';
+import type { ImportJsonElementConfig } from './import-json-element-configs';
 
-const DIAGRAM_CONFIG_FILE = 'diagramConfigFile';
+const JSON_FILE = 'jsonFile';
 
-interface DiagramConfigFile {
+interface JsonFile {
     name: string;
-    // undefined when the content of the file is not a valid network area diagram config
-    diagramConfig?: ReturnType<typeof parseDiagramConfig>;
+    // undefined when the content of the file is not valid
+    content?: Record<string, unknown>;
 }
 
-interface ImportDiagramConfigDialogProps {
+interface ImportJsonElementDialogProps {
     open: boolean;
     onClose: () => void;
+    config: ImportJsonElementConfig;
 }
 
-interface ImportDiagramConfigFormData {
+interface ImportJsonElementFormData {
     [FieldConstants.NAME]: string;
     [FieldConstants.DESCRIPTION]?: string;
-    [DIAGRAM_CONFIG_FILE]?: DiagramConfigFile;
+    [JSON_FILE]?: JsonFile;
 }
 
-export default function ImportDiagramConfigDialog({ open, onClose }: Readonly<ImportDiagramConfigDialogProps>) {
+export default function ImportJsonElementDialog({ open, onClose, config }: Readonly<ImportJsonElementDialogProps>) {
     const intl = useIntl();
     const { snackError } = useSnackMessage();
     const activeDirectory = useSelector((state: AppState) => state.activeDirectory);
 
-    const schema: yup.ObjectSchema<ImportDiagramConfigFormData> = yup.object().shape({
+    const schema: yup.ObjectSchema<ImportJsonElementFormData> = yup.object().shape({
         [FieldConstants.NAME]: yup.string().trim().required(NAME_EMPTY),
         [FieldConstants.DESCRIPTION]: yup.string().max(MAX_CHAR_DESCRIPTION),
-        [DIAGRAM_CONFIG_FILE]: yup
-            .mixed<DiagramConfigFile>()
-            .test('valid', 'invalidDiagramConfigFile', (value) => !!value?.diagramConfig),
-    }) as yup.ObjectSchema<ImportDiagramConfigFormData>;
+        [JSON_FILE]: yup.mixed<JsonFile>().test('valid', config.invalidFileId, (value) => !!value?.content),
+    }) as yup.ObjectSchema<ImportJsonElementFormData>;
 
-    const formMethods = useForm<ImportDiagramConfigFormData>({
+    const formMethods = useForm<ImportJsonElementFormData>({
         mode: 'onChange',
-        resolver: yupResolver<ImportDiagramConfigFormData>(schema),
+        resolver: yupResolver<ImportJsonElementFormData>(schema),
         defaultValues: {
             [FieldConstants.NAME]: '',
             [FieldConstants.DESCRIPTION]: '',
@@ -77,50 +74,50 @@ export default function ImportDiagramConfigDialog({ open, onClose }: Readonly<Im
     } = formMethods;
 
     const {
-        field: { ref, value: diagramConfigFile, onChange: onDiagramConfigFileChange },
-    } = useController({ name: DIAGRAM_CONFIG_FILE, control });
+        field: { ref, value: jsonFile, onChange: onJsonFileChange },
+    } = useController({ name: JSON_FILE, control });
 
-    const fileName = diagramConfigFile?.name;
+    const fileName = jsonFile?.name;
 
     const onFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (!file) {
             return;
         }
-        let diagramConfig;
+        let content;
         try {
-            diagramConfig = parseDiagramConfig(await file.text());
+            content = config.parse(await file.text());
         } catch (error) {
-            console.error('Invalid network area diagram config file:', error);
+            console.error(`Invalid ${config.elementType} file:`, error);
         }
-        onDiagramConfigFileChange({ name: file.name, diagramConfig });
+        onJsonFileChange({ name: file.name, content });
         setValue(FieldConstants.NAME, file.name.replace(/\.json$/i, ''), { shouldValidate: true });
     };
 
     const handleImport = useCallback(
         async (data: FieldValues) => {
             const name: string = data[FieldConstants.NAME];
-            const diagramConfig = (data[DIAGRAM_CONFIG_FILE] as DiagramConfigFile | undefined)?.diagramConfig;
-            if (!activeDirectory || !diagramConfig) {
-                snackError({ headerId: 'diagramConfigImportError', headerValues: { name } });
+            const content = (data[JSON_FILE] as JsonFile | undefined)?.content;
+            if (!activeDirectory || !content) {
+                snackError({ headerId: config.importErrorId, headerValues: { name } });
                 return;
             }
             // CustomMuiDialog closes the dialog by itself on save: onClose must not be called again here
             try {
-                await createDiagramConfig(diagramConfig, name, data[FieldConstants.DESCRIPTION] ?? '', activeDirectory);
+                await config.create(content, name, data[FieldConstants.DESCRIPTION] ?? '', activeDirectory);
             } catch (error) {
                 snackWithFallback(snackError, error, {
-                    headerId: 'diagramConfigImportError',
+                    headerId: config.importErrorId,
                     headerValues: { name },
                 });
             }
         },
-        [activeDirectory, snackError]
+        [activeDirectory, config, snackError]
     );
 
     return (
         <CustomMuiDialog
-            titleId="importDiagramConfig"
+            titleId={config.titleId}
             formContext={{
                 ...formMethods,
                 validationSchema: schema,
@@ -137,7 +134,7 @@ export default function ImportDiagramConfigDialog({ open, onClose }: Readonly<Im
                     <PrefilledNameInput
                         name={FieldConstants.NAME}
                         label="nameProperty"
-                        elementType={ElementType.DIAGRAM_CONFIG}
+                        elementType={config.elementType}
                     />
                 </Grid>
                 <Grid>
@@ -146,15 +143,15 @@ export default function ImportDiagramConfigDialog({ open, onClose }: Readonly<Im
                 <Grid container spacing={1} sx={{ alignItems: 'center', paddingTop: 1 }}>
                     <Grid>
                         <Button variant="contained" color="primary" component="label">
-                            <FormattedMessage id="uploadDiagramConfigFile" />
+                            <FormattedMessage id="uploadJsonFile" />
                             <Input
                                 ref={ref}
                                 type="file"
-                                name={DIAGRAM_CONFIG_FILE}
+                                name={JSON_FILE}
                                 inputProps={{ accept: '.json,application/json' }}
                                 onChange={onFileChange}
                                 sx={{ display: 'none' }}
-                                data-testid="DiagramConfigFileUpload"
+                                data-testid="JsonFileUpload"
                             />
                         </Button>
                     </Grid>
@@ -163,7 +160,7 @@ export default function ImportDiagramConfigDialog({ open, onClose }: Readonly<Im
                     </Grid>
                 </Grid>
             </Stack>
-            <ErrorInput name={DIAGRAM_CONFIG_FILE} InputField={FieldErrorAlert} />
+            <ErrorInput name={JSON_FILE} InputField={FieldErrorAlert} />
         </CustomMuiDialog>
     );
 }
