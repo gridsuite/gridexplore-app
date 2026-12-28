@@ -30,7 +30,13 @@ import { createDiagramConfig } from '../../utils/rest-api';
 import { parseDiagramConfig } from '../../utils/diagram-config-utils';
 import PrefilledNameInput from './commons/prefilled-name-input';
 
-const DIAGRAM_CONFIG_FILES = 'diagramConfigFiles';
+const DIAGRAM_CONFIG_FILE = 'diagramConfigFile';
+
+interface DiagramConfigFile {
+    name: string;
+    // undefined when the content of the file is not a valid network area diagram config
+    diagramConfig?: ReturnType<typeof parseDiagramConfig>;
+}
 
 interface ImportDiagramConfigDialogProps {
     open: boolean;
@@ -40,7 +46,7 @@ interface ImportDiagramConfigDialogProps {
 interface ImportDiagramConfigFormData {
     [FieldConstants.NAME]: string;
     [FieldConstants.DESCRIPTION]?: string;
-    [DIAGRAM_CONFIG_FILES]?: FileList;
+    [DIAGRAM_CONFIG_FILE]?: DiagramConfigFile;
 }
 
 export default function ImportDiagramConfigDialog({ open, onClose }: Readonly<ImportDiagramConfigDialogProps>) {
@@ -51,13 +57,9 @@ export default function ImportDiagramConfigDialog({ open, onClose }: Readonly<Im
     const schema: yup.ObjectSchema<ImportDiagramConfigFormData> = yup.object().shape({
         [FieldConstants.NAME]: yup.string().trim().required(NAME_EMPTY),
         [FieldConstants.DESCRIPTION]: yup.string().max(MAX_CHAR_DESCRIPTION),
-        [DIAGRAM_CONFIG_FILES]: yup
-            .mixed<FileList>()
-            .test(
-                'required',
-                intl.formatMessage({ id: 'uploadDiagramConfigErrorMsg' }),
-                (value) => !!value && value.length > 0 && value[0].name.toLowerCase().endsWith('.json')
-            ),
+        [DIAGRAM_CONFIG_FILE]: yup
+            .mixed<DiagramConfigFile>()
+            .test('valid', 'invalidDiagramConfigFile', (value) => !!value?.diagramConfig),
     }) as yup.ObjectSchema<ImportDiagramConfigFormData>;
 
     const formMethods = useForm<ImportDiagramConfigFormData>({
@@ -75,49 +77,45 @@ export default function ImportDiagramConfigDialog({ open, onClose }: Readonly<Im
     } = formMethods;
 
     const {
-        field: { ref, value: diagramConfigFiles, onChange: onDiagramConfigFilesChange },
-    } = useController({ name: DIAGRAM_CONFIG_FILES, control });
+        field: { ref, value: diagramConfigFile, onChange: onDiagramConfigFileChange },
+    } = useController({ name: DIAGRAM_CONFIG_FILE, control });
 
-    const fileName = diagramConfigFiles?.[0]?.name;
+    const fileName = diagramConfigFile?.name;
 
-    const onFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-        const { files } = event.target;
-        if (files && files.length > 0) {
-            onDiagramConfigFilesChange(files);
-            setValue(FieldConstants.NAME, files[0].name.replace(/\.json$/i, ''), { shouldValidate: true });
+    const onFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) {
+            return;
         }
+        let diagramConfig;
+        try {
+            diagramConfig = parseDiagramConfig(await file.text());
+        } catch (error) {
+            console.error('Invalid network area diagram config file:', error);
+        }
+        onDiagramConfigFileChange({ name: file.name, diagramConfig });
+        setValue(FieldConstants.NAME, file.name.replace(/\.json$/i, ''), { shouldValidate: true });
     };
 
     const handleImport = useCallback(
         async (data: FieldValues) => {
             const name: string = data[FieldConstants.NAME];
-            const file: File | undefined = data[DIAGRAM_CONFIG_FILES]?.[0];
-            if (!activeDirectory || !file) {
+            const diagramConfig = (data[DIAGRAM_CONFIG_FILE] as DiagramConfigFile | undefined)?.diagramConfig;
+            if (!activeDirectory || !diagramConfig) {
                 snackError({ headerId: 'diagramConfigImportError', headerValues: { name } });
                 return;
             }
-            let diagramConfig;
+            // CustomMuiDialog closes the dialog by itself on save: onClose must not be called again here
             try {
-                diagramConfig = parseDiagramConfig(await file.text());
+                await createDiagramConfig(diagramConfig, name, data[FieldConstants.DESCRIPTION] ?? '', activeDirectory);
             } catch (error) {
-                console.error('Invalid network area diagram config file:', error);
-                snackError({
-                    messageId: 'invalidDiagramConfigFile',
+                snackWithFallback(snackError, error, {
                     headerId: 'diagramConfigImportError',
                     headerValues: { name },
                 });
-                return;
             }
-            createDiagramConfig(diagramConfig, name, data[FieldConstants.DESCRIPTION] ?? '', activeDirectory)
-                .then(() => onClose())
-                .catch((error) =>
-                    snackWithFallback(snackError, error, {
-                        headerId: 'diagramConfigImportError',
-                        headerValues: { name },
-                    })
-                );
         },
-        [activeDirectory, onClose, snackError]
+        [activeDirectory, snackError]
     );
 
     return (
@@ -152,7 +150,7 @@ export default function ImportDiagramConfigDialog({ open, onClose }: Readonly<Im
                             <Input
                                 ref={ref}
                                 type="file"
-                                name={DIAGRAM_CONFIG_FILES}
+                                name={DIAGRAM_CONFIG_FILE}
                                 inputProps={{ accept: '.json,application/json' }}
                                 onChange={onFileChange}
                                 sx={{ display: 'none' }}
@@ -165,7 +163,7 @@ export default function ImportDiagramConfigDialog({ open, onClose }: Readonly<Im
                     </Grid>
                 </Grid>
             </Stack>
-            <ErrorInput name={DIAGRAM_CONFIG_FILES} InputField={FieldErrorAlert} />
+            <ErrorInput name={DIAGRAM_CONFIG_FILE} InputField={FieldErrorAlert} />
         </CustomMuiDialog>
     );
 }

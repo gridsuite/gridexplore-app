@@ -31,6 +31,14 @@ export const removeDiagramConfigIds = (diagramConfig: JsonObject): JsonObject =>
     };
 };
 
+const POSITION_COORDINATES = ['xPosition', 'yPosition', 'xLabelPosition', 'yLabelPosition'];
+
+const isVoltageLevelPosition = (value: unknown): boolean =>
+    isJsonObject(value) &&
+    typeof value.voltageLevelId === 'string' &&
+    // the server fails to open the diagram if a listed position has a null coordinate
+    POSITION_COORDINATES.every((coordinate) => typeof value[coordinate] === 'number');
+
 /**
  * Parses and checks the content of an imported network area diagram config file.
  * Throws an error if the content is not a valid network area diagram config.
@@ -40,11 +48,9 @@ export const parseDiagramConfig = (content: string): JsonObject => {
     if (
         !isJsonObject(parsed) ||
         !Array.isArray(parsed.voltageLevelIds) ||
-        (parsed.positions !== undefined && !Array.isArray(parsed.positions)) ||
-        (Array.isArray(parsed.positions) &&
-            !parsed.positions.every(
-                (position) => isJsonObject(position) && typeof position.voltageLevelId === 'string'
-            ))
+        !parsed.voltageLevelIds.every((voltageLevelId) => typeof voltageLevelId === 'string') ||
+        (parsed.positions !== undefined &&
+            !(Array.isArray(parsed.positions) && parsed.positions.every(isVoltageLevelPosition)))
     ) {
         throw new Error('Invalid network area diagram config');
     }

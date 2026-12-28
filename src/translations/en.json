@@ -236,7 +236,6 @@
     "studyImportError": "Error while importing study",
     "importDiagramConfig": "Import a network area diagram",
     "uploadDiagramConfigFile": "Select a file",
-    "uploadDiagramConfigErrorMsg": "Please select a network area diagram file (.json)",
     "invalidDiagramConfigFile": "The file is not a valid network area diagram",
     "diagramConfigImportError": "Error while importing network area diagram {name}",
     "infoContingencyCoupler": "Non-fictitious, open or closed, BREAKER and LOAD BREAKER switches that exclusively connect busbar sections together",

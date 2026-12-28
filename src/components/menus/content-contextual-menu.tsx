@@ -56,7 +56,7 @@ import { FilterType } from '../../utils/elementType';
 import { isElementShared } from '../../utils/element-utils';
 import { useDeferredFetch, useMultipleDeferredFetch } from '../../utils/custom-hooks';
 import MoveDialog from '../dialogs/move-dialog';
-import { extractFilenameFromContentDisposition, useDownloadUtils } from '../utils/downloadUtils';
+import { extractFilenameFromContentDisposition, isDownloadable, useDownloadUtils } from '../utils/downloadUtils';
 import ExportCaseDialog from '../dialogs/export-case-dialog';
 import { setItemSelectionForCopy } from '../../redux/actions';
 import { useParameterState } from '../dialogs/use-parameters-dialog';
@@ -373,19 +373,7 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
     );
 
     const couldDownload = useCallback(() => {
-        const hasDownloadableElement = selectedElements.some((element) => {
-            if (element.type === ElementType.CASE) {
-                return true; // Cases can always be downloaded
-            }
-            // Spreadsheets, workspaces and network area diagrams require developer mode
-            return (
-                isDeveloperMode &&
-                (element.type === ElementType.SPREADSHEET_CONFIG ||
-                    element.type === ElementType.SPREADSHEET_CONFIG_COLLECTION ||
-                    element.type === ElementType.WORKSPACE ||
-                    element.type === ElementType.DIAGRAM_CONFIG)
-            );
-        });
+        const hasDownloadableElement = selectedElements.some((element) => isDownloadable(element, isDeveloperMode));
         return hasDownloadableElement && noCreationInProgress();
     }, [selectedElements, noCreationInProgress, isDeveloperMode]);
 
