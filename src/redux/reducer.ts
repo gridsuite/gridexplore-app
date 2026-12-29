@@ -66,8 +66,8 @@ import {
     SELECT_LANGUAGE,
     SELECT_THEME,
     SelectDirectoryAction,
-    ITEM_SELECTION_FOR_COPY,
-    ItemSelectionForCopyAction,
+    ITEMS_SELECTION_FOR_COPY,
+    ItemsSelectionForCopyAction,
     SET_APPS_AND_URLS,
     SET_UPLOADING_ELEMENTS,
     SetAppsAndUrlsAction,
@@ -103,14 +103,7 @@ const initialState: AppState = {
     uploadingElements: {},
     directoryUpdated: { force: 0, eventData: {} },
     treeData: { mapData: {}, rootDirectories: [], initialized: false },
-    itemSelectionForCopy: {
-        sourceItemUuid: null,
-        typeItem: null,
-        nameItem: null,
-        descriptionItem: null,
-        parentDirectoryUuid: null,
-        specificTypeItem: null,
-    },
+    itemsSelectionForCopy: [],
     reorderedColumns: [],
 };
 
@@ -251,8 +244,8 @@ export const reducer = createReducer(initialState, (builder) => {
         }
     });
 
-    builder.addCase(ITEM_SELECTION_FOR_COPY, (state, action: ItemSelectionForCopyAction) => {
-        state.itemSelectionForCopy = action.itemSelectionForCopy;
+    builder.addCase(ITEMS_SELECTION_FOR_COPY, (state, action: ItemsSelectionForCopyAction) => {
+        state.itemsSelectionForCopy = action.itemsSelectionForCopy;
     });
 
     builder.addCase(REORDERED_COLUMNS, (state, action: ReorderedColumnsAction) => {

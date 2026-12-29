@@ -31,6 +31,7 @@ import {
     updateElement,
     useSnackMessage,
     VoltageInitParametersEditionDialog,
+    NO_ITEM_SELECTION_FOR_COPY,
 } from '@gridsuite/commons-ui';
 import type { CellClickedEvent } from 'ag-grid-community';
 import { useDispatch, useSelector } from 'react-redux';
@@ -39,7 +40,8 @@ import { fetchProcessConfig, getFilterById, updateProcessConfig } from '../utils
 import { ContingencyListType, FilterType, NetworkModificationType } from '../utils/elementType';
 import CompositeModificationDialog from './dialogs/network-modification/composite-modification/composite-modification-dialog';
 import ExplicitNamingEditionDialog from './dialogs/contingency-list/explicit-naming/explicit-naming-edition-dialog';
-import { setActiveDirectory, setItemSelectionForCopy } from '../redux/actions';
+import { setActiveDirectory } from '../redux/actions';
+import { useRemoveCopiedElement } from '../hooks/useCopyElements';
 import * as constants from '../utils/UIconstants';
 import type { AppState } from '../redux/types';
 import type { useDirectoryContent } from '../hooks/useDirectoryContent';
@@ -77,7 +79,8 @@ function DirectoryContentDialog(
     const intl = useIntl();
     const dispatch = useDispatch();
     const { snackError } = useSnackMessage();
-    const itemSelectionForCopy = useSelector((state: AppState) => state.itemSelectionForCopy);
+    const itemsSelectionForCopy = useSelector((state: AppState) => state.itemsSelectionForCopy);
+    const removeCopiedElement = useRemoveCopiedElement(broadcastChannel);
     const activeDirectory = useSelector((state: AppState) => state.activeDirectory);
     const isDeveloperMode = useSelector((state: AppState) => state.isDeveloperMode);
     const userProfile = useSelector(
@@ -352,8 +355,11 @@ function DirectoryContentDialog(
                     titleId="editFilter"
                     name={elementName}
                     broadcastChannel={broadcastChannel}
-                    itemSelectionForCopy={itemSelectionForCopy}
-                    setItemSelectionForCopy={setItemSelectionForCopy}
+                    itemSelectionForCopy={
+                        itemsSelectionForCopy.find((item) => item.sourceItemUuid === currentExplicitNamingFilterId) ??
+                        NO_ITEM_SELECTION_FOR_COPY
+                    }
+                    setItemSelectionForCopy={() => removeCopiedElement(currentExplicitNamingFilterId)}
                     getFilterById={getFilterById}
                     activeDirectory={activeDirectory}
                     description={activeElement.description}
@@ -370,8 +376,11 @@ function DirectoryContentDialog(
                     titleId="editFilter"
                     name={elementName}
                     broadcastChannel={broadcastChannel}
-                    itemSelectionForCopy={itemSelectionForCopy}
-                    setItemSelectionForCopy={setItemSelectionForCopy}
+                    itemSelectionForCopy={
+                        itemsSelectionForCopy.find((item) => item.sourceItemUuid === currentExpertFilterId) ??
+                        NO_ITEM_SELECTION_FOR_COPY
+                    }
+                    setItemSelectionForCopy={() => removeCopiedElement(currentExpertFilterId)}
                     getFilterById={getFilterById}
                     activeDirectory={activeDirectory}
                     description={activeElement.description}

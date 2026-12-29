@@ -7,7 +7,6 @@
 import type { UUID } from 'node:crypto';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { v5 as uuidv5 } from 'uuid';
-import { useDispatch, useSelector } from 'react-redux';
 import Box from '@mui/material/Box';
 import { useForm, useWatch } from 'react-hook-form';
 import { FormattedMessage, useIntl } from 'react-intl';
@@ -20,7 +19,6 @@ import {
     ModificationDialog,
     NetworkModificationMetadata,
     RootNetworkRowInfo,
-    NO_ITEM_SELECTION_FOR_COPY,
     snackWithFallback,
     unscrollableDialogStyles,
     useSnackMessage,
@@ -38,7 +36,6 @@ import {
 import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { CellContext, ColumnDef } from '@tanstack/react-table';
-import { AppState } from '../../../../redux/types';
 import {
     deleteCompositeModificationRootNetworkTags,
     fetchCompositeModificationContent,
@@ -52,7 +49,7 @@ import CompositeModificationForm from './composite-modification-form';
 import RootNetworksTags from './root-networks-tags';
 import RootNetworkColumnHeader from './root-network-column-header';
 import SharingLinksDialog from '../../sharing-links/sharing-links-dialog';
-import { setItemSelectionForCopy } from '../../../../redux/actions';
+import { useRemoveCopiedElement } from '../../../../hooks/useCopyElements';
 
 const schema = yup.object().shape({
     [FieldConstants.NAME]: yup.string().trim().required(NAME_EMPTY),
@@ -125,7 +122,7 @@ export default function CompositeModificationDialog({
     const intl = useIntl();
     const [isFetching, setIsFetching] = useState(!!compositeModificationId);
     const { snackError } = useSnackMessage();
-    const itemSelectionForCopy = useSelector((state: AppState) => state.itemSelectionForCopy);
+    const removeCopiedElement = useRemoveCopiedElement(broadcastChannel);
     const [modifications, setModifications] = useState<NetworkModificationMetadata[]>([]);
     const [studyCountByTag, setStudyCountByTag] = useState<Record<string, number>>({});
     // the composite itself, with its own applicabilities and those of its children at any depth
@@ -137,7 +134,6 @@ export default function CompositeModificationDialog({
     }, []);
     // the selected tags still used by studies, whose sharing links are displayed instead of deleting them
     const [tagsInUse, setTagsInUse] = useState<string[]>();
-    const dispatch = useDispatch();
 
     const [selectedModification, setSelectedModification] = useState<ComposedModificationMetadata>();
 
@@ -237,10 +233,7 @@ export default function CompositeModificationDialog({
             formData[FieldConstants.DESCRIPTION]
         )
             .then(() => {
-                if (itemSelectionForCopy.sourceItemUuid === compositeModificationId) {
-                    dispatch(setItemSelectionForCopy(NO_ITEM_SELECTION_FOR_COPY));
-                    broadcastChannel.postMessage({ NO_ITEM_SELECTION_FOR_COPY });
-                }
+                removeCopiedElement(compositeModificationId);
                 onClose();
             })
             .catch((error: unknown) => {
