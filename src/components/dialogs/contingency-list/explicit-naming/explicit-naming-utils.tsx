@@ -38,7 +38,8 @@ const compareEquipmentLists = (firstRow: any, secondRow: any) => {
 };
 
 const hasDuplicateEquipment = (row: any, rows: any[]) =>
-    (row?.[FieldConstants.EQUIPMENT_IDS]?.length ?? 0) > 0 && rows.some((other) => compareEquipmentLists(row, other));
+    (row?.[FieldConstants.EQUIPMENT_IDS]?.length ?? 0) > 0 &&
+    rows.filter((other) => compareEquipmentLists(row, other)).length > 1;
 
 const hasDuplicateName = (row: any, rows: any[]) => {
     const name = row?.[FieldConstants.CONTINGENCY_NAME]?.trim();
@@ -57,7 +58,7 @@ const getExplicitNamingConditionSchema = (schema: yup.ArraySchema<any, any, any,
         )
         .test(
             'duplicateEquipment',
-            'contingencyTableDuplicateEquipmentError',
+            'ContingencyListDuplicateEquipmentError',
             (rows = []) =>
                 !rows.some((row: any, index: number) =>
                     rows.slice(index + 1).some((other: any) => compareEquipmentLists(row, other))
