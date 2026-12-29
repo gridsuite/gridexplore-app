@@ -438,7 +438,7 @@ export default function CompositeModificationDialog({
                     isReadOnly={isReadOnly || selectedModification.childFromReadOnlyShared}
                     modificationUuid={selectedModification.uuid}
                     fetchModification={fetchExploreNetworkModification}
-                    saveModification={({ modificationUuid, body }) =>
+                    updateModification={({ modificationUuid, body }) =>
                         updateExploreNetworkModification({ modificationUuid, body })
                     }
                     // We can force to not undefined because if there is a selectedModification it means it is editable
