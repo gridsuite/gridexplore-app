@@ -554,6 +554,20 @@ export function fetchCompositeModificationContent(id: string) {
     });
 }
 
+export function fetchExploreNetworkModification(elementUuid: UUID): Promise<Response> {
+    const url = `${PREFIX_EXPLORE_SERVER_QUERIES}/v1/explore/network-modifications/${encodeURIComponent(elementUuid)}`;
+    return backendFetch(url, { method: 'get' });
+}
+
+export function updateExploreNetworkModification({ modificationUuid, body }: { modificationUuid: UUID; body: string }) {
+    const url = `${PREFIX_EXPLORE_SERVER_QUERIES}/v1/explore/network-modifications/${encodeURIComponent(modificationUuid)}`;
+    return backendFetch(url, {
+        method: 'put',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+    });
+}
+
 // for each root network tag, the number of studies using the composite modification with that tag
 export function fetchRootNetworkTagsStudyCount(compositeModificationId: UUID): Promise<Record<string, number>> {
     return backendFetchJson(
