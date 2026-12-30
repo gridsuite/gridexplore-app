@@ -41,12 +41,13 @@ import { AppState } from '../../../../redux/types';
 import {
     deleteCompositeModificationRootNetworkTags,
     fetchCompositeModificationContent,
-    fetchExploreNetworkModification,
+    fetchNetworkModification,
     fetchRootNetworkTagsStudyCount,
     saveCompositeModification,
-    updateExploreNetworkModification,
+    updateNetworkModification,
     updateCompositeModificationActivation,
     updateCompositeModificationApplicability,
+    fetchCompositeModification,
 } from '../../../../utils/rest-api';
 import { collectRootNetworkTags, computeDialogWidth, createDeleteSelectedRootNetworksColumn } from './utils';
 import CompositeModificationForm from './composite-modification-form';
@@ -188,8 +189,8 @@ export default function CompositeModificationDialog({
             fetchCompositeModificationContent(compositeModificationId),
             // the study count is only displayed for a shared composite modification
             isShared ? fetchRootNetworkTagsStudyCount(compositeModificationId) : Promise.resolve({}),
-            fetchExploreNetworkModification(compositeModificationId).then(
-                (response): Promise<NetworkModificationMetadata> => response.json()
+            fetchCompositeModification(compositeModificationId).then((response): Promise<NetworkModificationMetadata> =>
+                response.json()
             ),
         ])
             .then(([content, studyCounts, composite]) => {
@@ -437,9 +438,15 @@ export default function CompositeModificationDialog({
                     onUpdated={fetchModifications}
                     isReadOnly={isReadOnly || selectedModification.childFromReadOnlyShared}
                     modificationUuid={selectedModification.uuid}
-                    fetchModification={fetchExploreNetworkModification}
+                    fetchModification={(networkModificationUuid) =>
+                        fetchNetworkModification(networkModificationUuid, compositeModificationId)
+                    }
                     updateModification={({ modificationUuid, body }) =>
-                        updateExploreNetworkModification({ modificationUuid, body })
+                        updateNetworkModification({
+                            networkModificationUuid: modificationUuid,
+                            compositeModificationUuid: compositeModificationId,
+                            body,
+                        })
                     }
                     // We can force to not undefined because if there is a selectedModification it means it is editable
                     // and then a configuration will be associated
