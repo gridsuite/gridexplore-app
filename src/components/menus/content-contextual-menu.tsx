@@ -176,7 +176,7 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
         // if a copied element is renamed
         if (itemsSelectionForCopy.some((item) => item.sourceItemUuid === renamedElement[0])) {
             const renamedSelection = itemsSelectionForCopy.map((item) =>
-                item.sourceItemUuid === renamedElement[0] ? { ...item, nameItem: renamedElement[1] } : item
+                item.sourceItemUuid === renamedElement[0] ? { ...item, nameItem: renamedElement[1].elementName } : item
             );
             dispatch(setItemsSelectionForCopy(renamedSelection));
             broadcastChannel.postMessage(renamedSelection);

@@ -7,7 +7,7 @@
 
 import type { UUID } from 'node:crypto';
 import { useCallback } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch, useStore } from 'react-redux';
 import { ElementAttributes, ElementType, ItemSelectionForCopy, useSnackMessage } from '@gridsuite/commons-ui';
 import { setItemsSelectionForCopy } from '../redux/actions';
 import { AppState } from '../redux/types';
@@ -87,15 +87,16 @@ export function useCopyElements(broadcastChannel: BroadcastChannel) {
  * Returns a function removing an element from the copied ones, if it is one of them
  */
 export function useRemoveCopiedElement(broadcastChannel: BroadcastChannel) {
-    const copiedElements = useSelector((state: AppState) => state.itemsSelectionForCopy);
+    const store = useStore<AppState>();
     const setCopiedElements = useSetCopiedElements(broadcastChannel);
 
     return useCallback(
         (elementUuid: UUID) => {
+            const copiedElements = store.getState().itemsSelectionForCopy;
             if (copiedElements.some((item) => item.sourceItemUuid === elementUuid)) {
                 setCopiedElements(copiedElements.filter((item) => item.sourceItemUuid !== elementUuid));
             }
         },
-        [copiedElements, setCopiedElements]
+        [store, setCopiedElements]
     );
 }
