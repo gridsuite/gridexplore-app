@@ -53,7 +53,7 @@ import {
     unloadStudy,
 } from '../../utils/rest-api';
 import { FilterType } from '../../utils/elementType';
-import { isElementShared } from '../../utils/element-utils';
+import { isElementShared, isStudyUnloaded } from '../../utils/element-utils';
 import { useDeferredFetch, useMultipleDeferredFetch } from '../../utils/custom-hooks';
 import MoveDialog from '../dialogs/move-dialog';
 import { extractFilenameFromContentDisposition, useDownloadUtils } from '../utils/downloadUtils';
@@ -631,6 +631,7 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
                         });
                 },
                 icon: <ArchiveIcon fontSize="small" data-testid="ConvertFilterIcon" />,
+                disabled: isStudyUnloaded(activeElement),
             });
         }
 
@@ -667,7 +668,7 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
         isExportingStudy,
         downloadElements,
         handleCloseDialog,
-        activeElement.elementUuid,
+        activeElement,
         snackInfo,
         intl,
         snackError,
