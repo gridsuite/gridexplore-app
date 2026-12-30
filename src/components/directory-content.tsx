@@ -84,7 +84,7 @@ export default function DirectoryContent() {
         const broadcast = new BroadcastChannel('itemCopyChannel');
         broadcast.onmessage = (event: MessageEvent<ItemSelectionForCopy[]>) => {
             console.info('message received from broadcast channel');
-            if ( Array.isArray(event.data)) {
+            if (Array.isArray(event.data)) {
                 dispatch(setItemsSelectionForCopy(event.data));
             }
         };
