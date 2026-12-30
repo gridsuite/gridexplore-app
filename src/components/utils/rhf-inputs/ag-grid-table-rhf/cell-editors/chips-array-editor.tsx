@@ -8,7 +8,7 @@
 import { forwardRef, useEffect } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { FieldConstants, findRowIndexByUuid, MultipleAutocompleteInput } from '@gridsuite/commons-ui';
-import { ColDef, GridApi, IRowNode } from 'ag-grid-community';
+import { ColDef, IRowNode } from 'ag-grid-community';
 import TableCellWrapper from './table-cell-wrapper';
 
 type AgGridData = {
@@ -25,12 +25,11 @@ export interface ChipsArrayEditorProps {
     name: string;
     node: IRowNode<AgGridData>;
     colDef: ColDef;
-    api: GridApi;
     sideActionCallback?: (props: SideActionProps) => void;
 }
 
 const ChipsArrayEditor = forwardRef(({ ...props }: ChipsArrayEditorProps, ref) => {
-    const { name, node, colDef, api, sideActionCallback } = props;
+    const { name, node, colDef, sideActionCallback } = props;
     const { control, getValues, setValue } = useFormContext();
     const indexByUuid = findRowIndexByUuid(getValues(name), node.data);
 
@@ -46,9 +45,7 @@ const ChipsArrayEditor = forwardRef(({ ...props }: ChipsArrayEditorProps, ref) =
             row: getValues(rowName),
             setRowValue: (field, value) => setValue(`${rowName}.${field}`, value),
         });
-        // The form updates node.data in place without AG Grid being notified: redraw the cells whose value changed
-        api.refreshCells({ rowNodes: [node] });
-    }, [valuesInChips, indexByUuid, rowName, sideActionCallback, getValues, setValue, api, node]);
+    }, [valuesInChips, indexByUuid, rowName, sideActionCallback, getValues, setValue]);
 
     return indexByUuid < 0 ? null : (
         <TableCellWrapper ref={ref} name={cellName}>
