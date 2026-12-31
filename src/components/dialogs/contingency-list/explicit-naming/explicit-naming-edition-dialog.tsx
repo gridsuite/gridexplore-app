@@ -8,7 +8,6 @@
 import {
     CustomMuiDialog,
     FieldConstants,
-    isDisabledValidationButton,
     isOnlyNameOrDescriptionModified,
     MAX_CHAR_DESCRIPTION,
     NAME_EMPTY,
@@ -19,7 +18,7 @@ import {
 } from '@gridsuite/commons-ui';
 import type { UUID } from 'node:crypto';
 import * as yup from 'yup';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useEffect, useState } from 'react';
 import { getContingencyList, saveExplicitNamingContingencyList } from 'utils/rest-api';
@@ -31,7 +30,7 @@ import {
 } from '../contingency-list-utils';
 import { setItemSelectionForCopy } from '../../../../redux/actions';
 import { AppState } from '../../../../redux/types';
-import { getExplicitNamingEditSchema } from './explicit-naming-utils';
+import { getDuplicatedEquipmentIds, getExplicitNamingEditSchema } from './explicit-naming-utils';
 import ExplicitNamingForm from './explicit-naming-form';
 import { ContingencyListType } from '../../../../utils/elementType';
 
@@ -78,11 +77,14 @@ export default function ExplicitNamingEditionDialog({
     const methods = useForm({
         defaultValues: emptyFormData(name),
         resolver: yupResolver(schema),
+        mode: 'onChange',
     });
     const {
         reset,
         formState: { errors },
     } = methods;
+    const equipmentRows = useWatch({ control: methods.control, name: FieldConstants.EQUIPMENT_TABLE });
+    const hasDuplicateEquipment = getDuplicatedEquipmentIds(equipmentRows).size > 0;
 
     useEffect(() => {
         setIsFetching(true);
@@ -145,7 +147,7 @@ export default function ExplicitNamingEditionDialog({
                 removeOptional: true,
             }}
             titleId={titleId}
-            disabledSave={isDisabledValidationButton(errors)}
+            disabledSave={hasDuplicateEquipment || Object.keys(errors).length > 0}
             isDataFetching={isFetching}
             unscrollableFullHeight
         >

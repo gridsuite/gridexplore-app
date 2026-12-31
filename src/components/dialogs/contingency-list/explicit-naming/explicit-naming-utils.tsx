@@ -18,11 +18,32 @@ export const contingencyRowSchema = yup.object().shape({
     [FieldConstants.EQUIPMENT_IDS]: yup.array().required().min(1),
 });
 
+export const getDuplicatedEquipmentIds = (rows: any[] = []) => {
+    const seen = new Set<string>();
+    const duplicates = new Set<string>();
+    rows.forEach((row) => {
+        (row?.[FieldConstants.EQUIPMENT_IDS] ?? []).forEach((id: string | null | undefined) => {
+            if (id && seen.has(id)) {
+                duplicates.add(id);
+            }
+            if (id) {
+                seen.add(id);
+            }
+        });
+    });
+    return duplicates;
+};
+
 const getExplicitNamingConditionSchema = (schema: yup.ArraySchema<any, any, any, any>) =>
     schema
         .min(1, 'contingencyTableContainAtLeastOneRowError')
         .test('partiallyDefinedRow', 'contingencyTablePartiallyDefinedError', (array) =>
-            array.every((row: any) => contingencyRowSchema.isValidSync(row))
+            (array ?? []).every((row: any) => contingencyRowSchema.isValidSync(row))
+        )
+        .test(
+            'duplicateEquipment',
+            'ContingencyListDuplicateEquipmentError',
+            (rows = []) => getDuplicatedEquipmentIds(rows).size === 0
         );
 
 const getSchema = () =>
@@ -33,7 +54,7 @@ const getSchema = () =>
                 [FieldConstants.CONTINGENCY_NAME]: yup.string().nullable(),
                 [FieldConstants.EQUIPMENT_IDS]: yup.array().of(yup.string().nullable()),
             })
-        ) // we remove empty lines
+        )
         .compact(isEmptyContingencyRow);
 
 export const getExplicitNamingSchema = () => ({
@@ -43,10 +64,17 @@ export const getExplicitNamingSchema = () => ({
     }),
 });
 
-export const getExplicitNamingEditSchema = () => {
-    return {
-        [FieldConstants.EQUIPMENT_TABLE]: getExplicitNamingConditionSchema(getSchema()),
-    };
+export const getExplicitNamingEditSchema = () => ({
+    [FieldConstants.EQUIPMENT_TABLE]: getExplicitNamingConditionSchema(getSchema()),
+});
+
+export const getExplicitNamingRowSchema = (rows: any[] = []) => {
+    const duplicates = getDuplicatedEquipmentIds(rows);
+    return contingencyRowSchema.test(
+        'duplicateEquipment',
+        'ContingencyListDuplicateEquipmentError',
+        (row) => !row || !(row[FieldConstants.EQUIPMENT_IDS] ?? []).some((id: string) => duplicates.has(id))
+    );
 };
 
 // the first equipment id is the default contingency name
