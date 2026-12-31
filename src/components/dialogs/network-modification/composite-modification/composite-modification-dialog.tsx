@@ -33,7 +33,6 @@ import {
     NAME_EMPTY,
     isDisabledValidationButton,
     updateElement,
-    fetchNetworkModification,
 } from '@gridsuite/commons-ui';
 import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -42,10 +41,13 @@ import { AppState } from '../../../../redux/types';
 import {
     deleteCompositeModificationRootNetworkTags,
     fetchCompositeModificationContent,
+    fetchNetworkModification,
     fetchRootNetworkTagsStudyCount,
     saveCompositeModification,
+    updateNetworkModification,
     updateCompositeModificationActivation,
     updateCompositeModificationApplicability,
+    fetchCompositeModification,
 } from '../../../../utils/rest-api';
 import { collectRootNetworkTags, computeDialogWidth, createDeleteSelectedRootNetworksColumn } from './utils';
 import CompositeModificationForm from './composite-modification-form';
@@ -187,7 +189,7 @@ export default function CompositeModificationDialog({
             fetchCompositeModificationContent(compositeModificationId),
             // the study count is only displayed for a shared composite modification
             isShared ? fetchRootNetworkTagsStudyCount(compositeModificationId) : Promise.resolve({}),
-            fetchNetworkModification(compositeModificationId).then((response): Promise<NetworkModificationMetadata> =>
+            fetchCompositeModification(compositeModificationId).then((response): Promise<NetworkModificationMetadata> =>
                 response.json()
             ),
         ])
@@ -436,6 +438,16 @@ export default function CompositeModificationDialog({
                     onUpdated={fetchModifications}
                     isReadOnly={isReadOnly || selectedModification.childFromReadOnlyShared}
                     modificationUuid={selectedModification.uuid}
+                    fetchModification={(networkModificationUuid) =>
+                        fetchNetworkModification(networkModificationUuid, compositeModificationId)
+                    }
+                    updateModification={({ modificationUuid, body }) =>
+                        updateNetworkModification({
+                            networkModificationUuid: modificationUuid,
+                            compositeModificationUuid: compositeModificationId,
+                            body,
+                        })
+                    }
                     // We can force to not undefined because if there is a selectedModification it means it is editable
                     // and then a configuration will be associated
                     {...editableModificationDialogs.get(selectedModification.type)!}

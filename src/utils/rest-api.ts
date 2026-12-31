@@ -581,10 +581,40 @@ export function getIdentifiablesFromFilters(
  * Get the basic data of the network modifications contained in a composite modification
  */
 export function fetchCompositeModificationContent(id: string) {
-    const url: string = `${PREFIX_EXPLORE_SERVER_QUERIES}/v1/explore/composite-modification/${id}/network-modifications`;
+    const url: string = `${PREFIX_EXPLORE_SERVER_QUERIES}/v1/explore/composite-modifications/${id}/network-modifications`;
 
     return backendFetchJson(url, {
         method: 'get',
+    });
+}
+
+export function fetchCompositeModification(modificationUuid: UUID): Promise<Response> {
+    const url = `${PREFIX_EXPLORE_SERVER_QUERIES}/v1/explore/composite-modifications/${encodeURIComponent(modificationUuid)}`;
+    return backendFetch(url, { method: 'get' });
+}
+
+export function fetchNetworkModification(
+    networkModificationUuid: UUID,
+    compositeModificationUuid: UUID
+): Promise<Response> {
+    const url = `${PREFIX_EXPLORE_SERVER_QUERIES}/v1/explore/composite-modifications/${encodeURIComponent(compositeModificationUuid)}/network-modifications/${encodeURIComponent(networkModificationUuid)}`;
+    return backendFetch(url, { method: 'get' });
+}
+
+export function updateNetworkModification({
+    networkModificationUuid,
+    compositeModificationUuid,
+    body,
+}: {
+    networkModificationUuid: UUID;
+    compositeModificationUuid: UUID;
+    body: string;
+}) {
+    const url = `${PREFIX_EXPLORE_SERVER_QUERIES}/v1/explore/composite-modifications/${encodeURIComponent(compositeModificationUuid)}/network-modifications/${encodeURIComponent(networkModificationUuid)}`;
+    return backendFetch(url, {
+        method: 'put',
+        headers: { 'Content-Type': 'application/json' },
+        body,
     });
 }
 
