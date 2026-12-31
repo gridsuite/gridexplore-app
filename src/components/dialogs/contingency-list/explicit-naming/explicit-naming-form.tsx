@@ -6,8 +6,8 @@
  */
 
 import { useIntl } from 'react-intl';
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { FieldValues, useFormContext, UseFieldArrayReturn, useWatch } from 'react-hook-form';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FieldValues, useFormContext, UseFieldArrayReturn, useFormState, useWatch } from 'react-hook-form';
 import { v4 as uuid4 } from 'uuid';
 import {
     CsvDownloadButton,
@@ -22,8 +22,8 @@ import {
     makeStatusColumnDef,
     STATUS_COLUMN_ID,
 } from '@gridsuite/commons-ui';
-import { ColDef, SuppressKeyboardEventParams } from 'ag-grid-community';
-import { Box, Grid, Stack } from '@mui/material';
+import { ColDef, GridApi, RowClassRules, SuppressKeyboardEventParams } from 'ag-grid-community';
+import { alpha, Box, Grid, Stack, useTheme } from '@mui/material';
 import { useSelector } from 'react-redux';
 import ChipsArrayEditor from '../../../utils/rhf-inputs/ag-grid-table-rhf/cell-editors/chips-array-editor';
 import { makeDefaultRowData } from '../contingency-list-utils';
@@ -31,6 +31,7 @@ import { AGGRID_LOCALES } from '../../../../translations/not-intl/aggrid-locales
 import {
     getExplicitNamingRowSchema,
     getDefaultContingencyName,
+    getDuplicatedEquipmentIds,
     isEmptyContingencyRow,
     manageContingencyName,
 } from './explicit-naming-utils';
@@ -44,16 +45,49 @@ const suppressKeyboardEvent = (params: SuppressKeyboardEventParams) => {
 
 export default function ExplicitNamingForm() {
     const intl = useIntl();
+    const theme = useTheme();
     const activeDirectory = useSelector((state: AppState) => state.activeDirectory);
     const [languageLocal] = useParameterState(PARAM_LANGUAGE);
     const { control, getValues } = useFormContext();
+    const { submitCount } = useFormState({ control });
     const tableRef = useRef<UseFieldArrayReturn<FieldValues, string>>(null);
     const [selectedFile, setSelectedFile] = useState<File | undefined>();
     const [fileErrorMessage, setFileErrorMessage] = useState<string | undefined>();
+    const [gridApi, setGridApi] = useState<GridApi | null>(null);
     const equipmentRows = useWatch({
         control,
         name: FieldConstants.EQUIPMENT_TABLE,
     }) as Record<string, any>[] | undefined;
+    const duplicatedEquipmentIds = useMemo(() => getDuplicatedEquipmentIds(equipmentRows), [equipmentRows]);
+    const rowClassRules = useMemo<RowClassRules<Record<string, any>>>(
+        () => ({
+            'duplicate-equipment-row': ({ data }) =>
+                !!data &&
+                (data[FieldConstants.EQUIPMENT_IDS] ?? []).some((id: string) => duplicatedEquipmentIds.has(id)),
+        }),
+        [duplicatedEquipmentIds]
+    );
+
+    useEffect(() => {
+        if (!gridApi || gridApi.isDestroyed() || submitCount === 0) {
+            return;
+        }
+        const duplicates = getDuplicatedEquipmentIds(getValues(FieldConstants.EQUIPMENT_TABLE));
+        let firstDuplicateIndex: number | null = null;
+        gridApi.forEachNodeAfterFilterAndSort((node) => {
+            if (
+                firstDuplicateIndex === null &&
+                node.data &&
+                (node.data[FieldConstants.EQUIPMENT_IDS] ?? []).some((id: string) => duplicates.has(id))
+            ) {
+                firstDuplicateIndex = node.rowIndex;
+            }
+        });
+        if (firstDuplicateIndex !== null) {
+            gridApi.paginationGoToPage(Math.floor(firstDuplicateIndex / gridApi.paginationGetPageSize()));
+            gridApi.ensureIndexVisible(firstDuplicateIndex, 'top');
+        }
+    }, [getValues, gridApi, submitCount]);
     const columnDefs = useMemo<ColDef[]>(
         () => [
             {
@@ -192,6 +226,7 @@ export default function ExplicitNamingForm() {
             <Box sx={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
                 <CustomAgGridTable
                     ref={tableRef}
+                    onGridReady={({ api }) => setGridApi(api)}
                     name={FieldConstants.EQUIPMENT_TABLE}
                     columnDefs={columnDefs}
                     makeDefaultRowData={makeDefaultRowData}
@@ -204,6 +239,16 @@ export default function ExplicitNamingForm() {
                     }}
                     defaultColDef={defaultColDef}
                     alwaysShowVerticalScroll
+                    rowClassRules={rowClassRules}
+                    cssProps={{
+                        '& .ag-row.duplicate-equipment-row': {
+                            borderBottom: `4px solid ${alpha(theme.palette.error.main, 0.5)}`,
+                        },
+                        '& .ag-row.duplicate-equipment-row .ag-cell': {
+                            backgroundColor: alpha(theme.palette.error.light, 0.15),
+                            color: theme.palette.error.dark,
+                        },
+                    }}
                     overrideLocales={AGGRID_LOCALES}
                     csvProps={{
                         fileName: intl.formatMessage({ id: 'contingencyListCreation' }),

@@ -18,36 +18,20 @@ export const contingencyRowSchema = yup.object().shape({
     [FieldConstants.EQUIPMENT_IDS]: yup.array().required().min(1),
 });
 
-const compareEquipmentLists = (firstRow: any, secondRow: any) => {
-    const firstIds = firstRow?.[FieldConstants.EQUIPMENT_IDS] ?? [];
-    const secondIds = secondRow?.[FieldConstants.EQUIPMENT_IDS] ?? [];
-
-    if (firstIds.length === 0 || firstIds.length !== secondIds.length) {
-        return false;
-    }
-
-    const unmatchedIds = [...secondIds];
-    return firstIds.every((id: string) => {
-        const index = unmatchedIds.indexOf(id);
-        if (index === -1) {
-            return false;
-        }
-        unmatchedIds.splice(index, 1);
-        return true;
+export const getDuplicatedEquipmentIds = (rows: any[] = []) => {
+    const seen = new Set<string>();
+    const duplicates = new Set<string>();
+    rows.forEach((row) => {
+        (row?.[FieldConstants.EQUIPMENT_IDS] ?? []).forEach((id: string | null | undefined) => {
+            if (id && seen.has(id)) {
+                duplicates.add(id);
+            }
+            if (id) {
+                seen.add(id);
+            }
+        });
     });
-};
-
-const hasDuplicateEquipment = (row: any, rows: any[]) =>
-    (row?.[FieldConstants.EQUIPMENT_IDS]?.length ?? 0) > 0 &&
-    rows.filter((other) => compareEquipmentLists(row, other)).length > 1;
-
-const hasDuplicateName = (row: any, rows: any[]) => {
-    const name = row?.[FieldConstants.CONTINGENCY_NAME]?.trim();
-    if (!name) {
-        return false;
-    }
-
-    return rows.filter((other) => other?.[FieldConstants.CONTINGENCY_NAME]?.trim() === name).length > 1;
+    return duplicates;
 };
 
 const getExplicitNamingConditionSchema = (schema: yup.ArraySchema<any, any, any, any>) =>
@@ -59,15 +43,8 @@ const getExplicitNamingConditionSchema = (schema: yup.ArraySchema<any, any, any,
         .test(
             'duplicateEquipment',
             'ContingencyListDuplicateEquipmentError',
-            (rows = []) =>
-                !rows.some((row: any, index: number) =>
-                    rows.slice(index + 1).some((other: any) => compareEquipmentLists(row, other))
-                )
-        )
-        .test('duplicateName', 'ContingencyListDuplicateEquipmentError', (rows = []) => {
-            const names = rows.map((row: any) => row?.[FieldConstants.CONTINGENCY_NAME]?.trim()).filter(Boolean);
-            return new Set(names).size === names.length;
-        });
+            (rows = []) => getDuplicatedEquipmentIds(rows).size === 0
+        );
 
 const getSchema = () =>
     yup
@@ -91,14 +68,14 @@ export const getExplicitNamingEditSchema = () => ({
     [FieldConstants.EQUIPMENT_TABLE]: getExplicitNamingConditionSchema(getSchema()),
 });
 
-export const getExplicitNamingRowSchema = (rows: any[] = []) =>
-    contingencyRowSchema
-        .test(
-            'duplicateEquipment',
-            'ContingencyListDuplicateEquipmentError',
-            (row) => !row || !hasDuplicateEquipment(row, rows)
-        )
-        .test('duplicateName', 'ContingencyListDuplicateEquipmentError', (row) => !row || !hasDuplicateName(row, rows));
+export const getExplicitNamingRowSchema = (rows: any[] = []) => {
+    const duplicates = getDuplicatedEquipmentIds(rows);
+    return contingencyRowSchema.test(
+        'duplicateEquipment',
+        'ContingencyListDuplicateEquipmentError',
+        (row) => !row || !(row[FieldConstants.EQUIPMENT_IDS] ?? []).some((id: string) => duplicates.has(id))
+    );
+};
 
 // the first equipment id is the default contingency name
 export const getDefaultContingencyName = (equipmentIds?: string[]) => {

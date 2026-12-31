@@ -9,19 +9,18 @@ import { useSelector } from 'react-redux';
 import {
     CustomMuiDialog,
     FieldConstants,
-    isDisabledValidationButton,
     MAX_CHAR_DESCRIPTION,
     useSnackMessage,
     snackWithFallback,
     NAME_EMPTY,
 } from '@gridsuite/commons-ui';
 import * as yup from 'yup';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { createContingencyList } from '../../../../utils/rest-api';
 import { ContingencyListFormData, getContingencyListEmptyFormData, getFormContent } from '../contingency-list-utils';
 import { AppState } from '../../../../redux/types';
-import { getExplicitNamingSchema } from './explicit-naming-utils';
+import { getDuplicatedEquipmentIds, getExplicitNamingSchema } from './explicit-naming-utils';
 import ExplicitNamingForm from './explicit-naming-form';
 
 const schema = yup.object().shape({
@@ -50,12 +49,15 @@ export default function ExplicitNamingCreationDialog({
     const methods = useForm<ContingencyListFormData>({
         defaultValues: emptyFormData,
         resolver: yupResolver<ContingencyListFormData>(schema),
+        mode: 'onChange',
     });
 
     const {
         reset,
         formState: { errors },
     } = methods;
+    const equipmentRows = useWatch({ control: methods.control, name: FieldConstants.EQUIPMENT_TABLE });
+    const hasDuplicateEquipment = getDuplicatedEquipmentIds(equipmentRows).size > 0;
 
     const closeAndClear = () => {
         reset(emptyFormData);
@@ -91,7 +93,7 @@ export default function ExplicitNamingCreationDialog({
                 removeOptional: true,
             }}
             titleId={titleId}
-            disabledSave={isDisabledValidationButton(errors)}
+            disabledSave={hasDuplicateEquipment || Object.keys(errors).length > 0}
             unscrollableFullHeight
         >
             <ExplicitNamingForm />
