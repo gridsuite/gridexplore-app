@@ -16,7 +16,7 @@ export type AppActions =
     | CurrentChildrenAction
     | SelectDirectoryAction
     | ActiveDirectoryAction
-    | ItemSelectionForCopyAction
+    | ItemsSelectionForCopyAction
     | CurrentPathAction
     | SetAppsAndUrlsAction
     | AddUploadingElementAction
@@ -105,17 +105,17 @@ export function setActiveDirectory(activeDirectory: AppState['activeDirectory'])
     };
 }
 
-export const ITEM_SELECTION_FOR_COPY = 'SELECTION_FOR_COPY';
-export type ItemSelectionForCopyAction = Readonly<Action<typeof ITEM_SELECTION_FOR_COPY>> & {
-    itemSelectionForCopy: AppState['itemSelectionForCopy'];
+export const ITEMS_SELECTION_FOR_COPY = 'SELECTION_FOR_COPY';
+export type ItemsSelectionForCopyAction = Readonly<Action<typeof ITEMS_SELECTION_FOR_COPY>> & {
+    itemsSelectionForCopy: AppState['itemsSelectionForCopy'];
 };
 
-export function setItemSelectionForCopy(
-    selectionForCopy: AppState['itemSelectionForCopy']
-): ItemSelectionForCopyAction {
+export function setItemsSelectionForCopy(
+    selectionForCopy: AppState['itemsSelectionForCopy']
+): ItemsSelectionForCopyAction {
     return {
-        type: ITEM_SELECTION_FOR_COPY,
-        itemSelectionForCopy: selectionForCopy,
+        type: ITEMS_SELECTION_FOR_COPY,
+        itemsSelectionForCopy: selectionForCopy,
     };
 }
 

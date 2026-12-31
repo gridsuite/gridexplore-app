@@ -75,6 +75,6 @@ export interface AppState extends CommonStoreState {
     selectedFile: unknown | null;
     uploadingElements: Record<string, UploadingElement>;
     directoryUpdated: { force: number; eventData: Record<string, Record<string, unknown>> };
-    itemSelectionForCopy: ItemSelectionForCopy;
+    itemsSelectionForCopy: ItemSelectionForCopy[];
     reorderedColumns: string[];
 }

@@ -5,7 +5,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import type { UUID } from 'node:crypto';
 import { useCallback, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import PropTypes from 'prop-types';
@@ -45,25 +44,21 @@ import RenameDialog from '../dialogs/rename-dialog';
 import DeleteDialog from '../dialogs/delete-dialog';
 import CreateStudyDialog from '../dialogs/create-study-dialog/create-study-dialog';
 import { DialogsId } from '../../utils/UIconstants';
-import {
-    deleteElements,
-    duplicateElement,
-    exportStudy,
-    moveElementsToDirectory,
-    unloadStudy,
-} from '../../utils/rest-api';
+import { deleteElements, exportStudy, moveElementsToDirectory, unloadStudy } from '../../utils/rest-api';
 import { FilterType } from '../../utils/elementType';
 import { isElementShared } from '../../utils/element-utils';
 import { useDeferredFetch, useMultipleDeferredFetch } from '../../utils/custom-hooks';
 import MoveDialog from '../dialogs/move-dialog';
 import { extractFilenameFromContentDisposition, useDownloadUtils } from '../utils/downloadUtils';
 import ExportCaseDialog from '../dialogs/export-case-dialog';
-import { setItemSelectionForCopy } from '../../redux/actions';
+import { setItemsSelectionForCopy } from '../../redux/actions';
 import { useParameterState } from '../dialogs/use-parameters-dialog';
 import { AppState } from '../../redux/types';
 import CreateSpreadsheetCollectionDialog from '../dialogs/spreadsheet-collection-creation-dialog';
 import SharingLinksDialog from '../dialogs/sharing-links/sharing-links-dialog';
 import type { useDirectoryContent } from '../../hooks/useDirectoryContent';
+import { useCopyElements } from '../../hooks/useCopyElements';
+import { useDuplicateElements } from '../../hooks/useDuplicateElements';
 
 interface ContentContextualMenuProps extends CommonContextualMenuProps {
     activeElement: ElementAttributes;
@@ -89,7 +84,7 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
     } = props;
     const intl = useIntl();
     const dispatch = useDispatch();
-    const itemSelectionForCopy = useSelector((state: AppState) => state.itemSelectionForCopy);
+    const itemsSelectionForCopy = useSelector((state: AppState) => state.itemsSelectionForCopy);
     const activeDirectory = useSelector((state: AppState) => state.activeDirectory);
     const [deleteError, setDeleteError] = useState('');
     const [isDeveloperMode] = useParameterState(PARAM_DEVELOPER_MODE);
@@ -127,147 +122,22 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
         }
     }, [activeElement, handleCloseDialog, intl, snackInfo]);
 
-    const copyElement = useCallback(
-        (
-            typeItem: string,
-            nameItem: string,
-            descriptionItem: string,
-            sourceItemUuid: UUID,
-            parentDirectoryUuid?: UUID,
-            specificTypeItem?: string
-        ) => {
-            dispatch(
-                setItemSelectionForCopy({
-                    sourceItemUuid,
-                    typeItem,
-                    nameItem,
-                    descriptionItem,
-                    parentDirectoryUuid: parentDirectoryUuid ?? null,
-                    specificTypeItem: specificTypeItem ?? null,
-                })
-            );
-            broadcastChannel.postMessage({
-                typeItem,
-                nameItem,
-                descriptionItem,
-                sourceItemUuid,
-                parentDirectoryUuid,
-                specificTypeItem,
-            });
-
-            handleCloseDialog();
-        },
-        [broadcastChannel, dispatch, handleCloseDialog]
-    );
+    const copyElements = useCopyElements(broadcastChannel);
 
     const copyItem = useCallback(() => {
-        if (activeElement) {
-            switch (activeElement.type) {
-                case ElementType.CASE:
-                case ElementType.STUDY:
-                case ElementType.FILTER:
-                case ElementType.MODIFICATION:
-                case ElementType.DIAGRAM_CONFIG:
-                case ElementType.VOLTAGE_INIT_PARAMETERS:
-                case ElementType.SECURITY_ANALYSIS_PARAMETERS:
-                case ElementType.SENSITIVITY_PARAMETERS:
-                case ElementType.LOADFLOW_PARAMETERS:
-                case ElementType.SHORT_CIRCUIT_PARAMETERS:
-                case ElementType.PCC_MIN_PARAMETERS:
-                case ElementType.NETWORK_VISUALIZATIONS_PARAMETERS:
-                case ElementType.SPREADSHEET_CONFIG:
-                case ElementType.SPREADSHEET_CONFIG_COLLECTION:
-                case ElementType.WORKSPACE:
-                case ElementType.PROCESS_CONFIG:
-                case ElementType.DYNAMIC_MAPPING:
-                    console.info(
-                        `${activeElement.type} with uuid ${activeElement.elementUuid} from directory ${selectedDirectory?.elementUuid} selected for copy`
-                    );
-                    copyElement(
-                        activeElement.type,
-                        activeElement.elementName,
-                        activeElement.description,
-                        activeElement.elementUuid,
-                        selectedDirectory?.elementUuid
-                    );
-                    break;
-                case ElementType.CONTINGENCY_LIST:
-                    console.info(
-                        `${activeElement.type} with uuid ${activeElement.elementUuid} from directory ${selectedDirectory?.elementUuid} selected for copy`
-                    );
-                    copyElement(
-                        activeElement.type,
-                        activeElement.elementName,
-                        activeElement.description,
-                        activeElement.elementUuid,
-                        selectedDirectory?.elementUuid,
-                        activeElement.specificMetadata.type
-                    );
-                    break;
-
-                default:
-                    snackError({ headerId: 'unsupportedItem' });
-            }
+        if (activeElement && copyElements([activeElement], selectedDirectory?.elementUuid)) {
+            handleCloseDialog();
         }
-    }, [activeElement, copyElement, selectedDirectory?.elementUuid, snackError]);
+    }, [activeElement, copyElements, handleCloseDialog, selectedDirectory?.elementUuid]);
 
-    const snackDuplicateError = useCallback(
-        (error: unknown) =>
-            snackWithFallback(snackError, error, {
-                headerId: 'duplicateElementFailure',
-                headerValues: {
-                    itemName: activeElement.elementName,
-                },
-            }),
-        [activeElement.elementName, snackError]
-    );
+    const duplicateElements = useDuplicateElements();
 
     const duplicateItem = useCallback(() => {
         if (activeElement) {
-            switch (activeElement.type) {
-                case ElementType.CASE:
-                case ElementType.STUDY:
-                case ElementType.FILTER:
-                case ElementType.MODIFICATION:
-                case ElementType.DIAGRAM_CONFIG:
-                case ElementType.WORKSPACE:
-                case ElementType.SPREADSHEET_CONFIG:
-                case ElementType.SPREADSHEET_CONFIG_COLLECTION:
-                case ElementType.PROCESS_CONFIG:
-                case ElementType.DYNAMIC_MAPPING:
-                    duplicateElement(activeElement.elementUuid, undefined, activeElement.type).catch(
-                        snackDuplicateError
-                    );
-                    break;
-                case ElementType.CONTINGENCY_LIST:
-                    duplicateElement(
-                        activeElement.elementUuid,
-                        undefined,
-                        activeElement.type,
-                        activeElement.specificMetadata.type
-                    ).catch(snackDuplicateError);
-                    break;
-                case ElementType.VOLTAGE_INIT_PARAMETERS:
-                case ElementType.SENSITIVITY_PARAMETERS:
-                case ElementType.SECURITY_ANALYSIS_PARAMETERS:
-                case ElementType.LOADFLOW_PARAMETERS:
-                case ElementType.SHORT_CIRCUIT_PARAMETERS:
-                case ElementType.PCC_MIN_PARAMETERS:
-                case ElementType.NETWORK_VISUALIZATIONS_PARAMETERS:
-                    duplicateElement(
-                        activeElement.elementUuid,
-                        undefined,
-                        activeElement.type,
-                        activeElement.type
-                    ).catch(snackDuplicateError);
-                    break;
-                default: {
-                    snackError({ headerId: 'unsupportedItem' });
-                }
-            }
+            duplicateElements([activeElement]);
             handleCloseDialog();
         }
-    }, [activeElement, handleCloseDialog, snackDuplicateError, snackError]);
+    }, [activeElement, duplicateElements, handleCloseDialog]);
 
     const handleCloseExportDialog = useCallback(() => {
         stopCasesExports();
@@ -303,18 +173,13 @@ export default function ContentContextualMenu(props: Readonly<ContentContextualM
     );
 
     const [renameCB, renameErrorMessage] = useDeferredFetch(updateElement, (renamedElement: any[]) => {
-        // if copied element is renamed
-        if (itemSelectionForCopy.sourceItemUuid === renamedElement[0]) {
-            dispatch(
-                setItemSelectionForCopy({
-                    ...itemSelectionForCopy,
-                    nameItem: renamedElement[1],
-                })
+        // if a copied element is renamed
+        if (itemsSelectionForCopy.some((item) => item.sourceItemUuid === renamedElement[0])) {
+            const renamedSelection = itemsSelectionForCopy.map((item) =>
+                item.sourceItemUuid === renamedElement[0] ? { ...item, nameItem: renamedElement[1].elementName } : item
             );
-            broadcastChannel.postMessage({
-                ...itemSelectionForCopy,
-                nameItem: renamedElement[1],
-            });
+            dispatch(setItemsSelectionForCopy(renamedSelection));
+            broadcastChannel.postMessage(renamedSelection);
         }
 
         handleCloseDialog();

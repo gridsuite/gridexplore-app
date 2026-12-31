@@ -9,16 +9,11 @@ import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } fr
 import { useDispatch, useSelector } from 'react-redux';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Box, type BoxProps, Button, type ButtonProps, CircularProgress, useTheme } from '@mui/material';
-import {
-    type ElementAttributes,
-    type ItemSelectionForCopy,
-    type MuiStyles,
-    NO_ITEM_SELECTION_FOR_COPY,
-} from '@gridsuite/commons-ui';
+import { type ElementAttributes, type ItemSelectionForCopy, type MuiStyles } from '@gridsuite/commons-ui';
 import { Add as AddIcon } from '@mui/icons-material';
 import { AgGridReact } from 'ag-grid-react';
 import * as constants from '../utils/UIconstants';
-import { setActiveDirectory, setItemSelectionForCopy } from '../redux/actions';
+import { setActiveDirectory, setItemsSelectionForCopy } from '../redux/actions';
 import ContentContextualMenu from './menus/content-contextual-menu';
 import ContentToolbar from './toolbars/content-toolbar';
 import DirectoryTreeContextualMenu from './menus/directory-tree-contextual-menu';
@@ -87,12 +82,10 @@ export default function DirectoryContent() {
 
     const [broadcastChannel] = useState(() => {
         const broadcast = new BroadcastChannel('itemCopyChannel');
-        broadcast.onmessage = (event: MessageEvent<ItemSelectionForCopy>) => {
+        broadcast.onmessage = (event: MessageEvent<ItemSelectionForCopy[]>) => {
             console.info('message received from broadcast channel');
-            if (JSON.stringify(NO_ITEM_SELECTION_FOR_COPY) === JSON.stringify(event.data)) {
-                dispatch(setItemSelectionForCopy(NO_ITEM_SELECTION_FOR_COPY));
-            } else {
-                dispatch(setItemSelectionForCopy(event.data));
+            if (Array.isArray(event.data)) {
+                dispatch(setItemsSelectionForCopy(event.data));
             }
         };
         return broadcast;
@@ -326,6 +319,7 @@ export default function DirectoryContent() {
                         ]}
                     >
                         <ContentToolbar
+                            broadcastChannel={broadcastChannel}
                             selectedElements={checkedRows}
                             selectedDirectory={selectedDirectory}
                             selectedDirectoryWritable={selectedDirectory?.writePermission ?? false}

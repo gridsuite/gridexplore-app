@@ -12,7 +12,6 @@ import {
     isOnlyNameOrDescriptionModified,
     MAX_CHAR_DESCRIPTION,
     NAME_EMPTY,
-    NO_ITEM_SELECTION_FOR_COPY,
     snackWithFallback,
     updateElement,
     useSnackMessage,
@@ -24,13 +23,11 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { useEffect, useState } from 'react';
 import { getContingencyList, saveExplicitNamingContingencyList } from 'utils/rest-api';
 import { prepareContingencyListForBackend } from 'components/dialogs/contingency-list-helper';
-import { useDispatch, useSelector } from 'react-redux';
 import {
     getContingencyListEmptyFormData,
     getExplicitNamingFormDataFromFetchedElement,
 } from '../contingency-list-utils';
-import { setItemSelectionForCopy } from '../../../../redux/actions';
-import { AppState } from '../../../../redux/types';
+import { useRemoveCopiedElement } from '../../../../hooks/useCopyElements';
 import { getExplicitNamingEditSchema } from './explicit-naming-utils';
 import ExplicitNamingForm from './explicit-naming-form';
 import { ContingencyListType } from '../../../../utils/elementType';
@@ -73,8 +70,7 @@ export default function ExplicitNamingEditionDialog({
 }: Readonly<ExplicitNamingEditionDialogProps>) {
     const [isFetching, setIsFetching] = useState(!!contingencyListId);
     const { snackError } = useSnackMessage();
-    const itemSelectionForCopy = useSelector((state: AppState) => state.itemSelectionForCopy);
-    const dispatch = useDispatch();
+    const removeCopiedElement = useRemoveCopiedElement(broadcastChannel);
     const methods = useForm({
         defaultValues: emptyFormData(name),
         resolver: yupResolver(schema),
@@ -121,10 +117,7 @@ export default function ExplicitNamingEditionDialog({
               })
             : editContingencyList(contingencyListId, contingencyList);
         save.then(() => {
-            if (itemSelectionForCopy.sourceItemUuid === contingencyListId) {
-                dispatch(setItemSelectionForCopy(NO_ITEM_SELECTION_FOR_COPY));
-                broadcastChannel.postMessage({ NO_ITEM_SELECTION_FOR_COPY });
-            }
+            removeCopiedElement(contingencyListId as UUID);
             closeAndClear();
         }).catch((errorMessage) => {
             snackWithFallback(snackError, errorMessage, {

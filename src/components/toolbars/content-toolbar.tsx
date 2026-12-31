@@ -8,11 +8,13 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
 import {
+    ContentCopyRounded as ContentCopyRoundedIcon,
     Delete as DeleteIcon,
     DownloadForOffline,
     DriveFileMove as DriveFileMoveIcon,
     FileDownload,
     TableView as TableViewIcon,
+    FileCopyTwoTone as FileCopyTwoToneIcon,
 } from '@mui/icons-material';
 import {
     ElementAttributes,
@@ -32,15 +34,20 @@ import * as constants from '../../utils/UIconstants';
 import { DialogsId } from '../../utils/UIconstants';
 import CreateSpreadsheetCollectionDialog from '../dialogs/spreadsheet-collection-creation-dialog';
 import { useParameterState } from '../dialogs/use-parameters-dialog';
+import { useCopyElements } from '../../hooks/useCopyElements';
+import { useDuplicateElements } from '../../hooks/useDuplicateElements';
 
 export type ContentToolbarProps = Omit<CommonToolbarProps, 'items'> & {
     selectedElements: ElementAttributes[];
     selectedDirectory: ElementAttributes | null;
     selectedDirectoryWritable: boolean;
+    broadcastChannel: BroadcastChannel;
 };
 
 export default function ContentToolbar(props: Readonly<ContentToolbarProps>) {
-    const { selectedElements, selectedDirectory, selectedDirectoryWritable, ...others } = props;
+    const { selectedElements, selectedDirectory, selectedDirectoryWritable, broadcastChannel, ...others } = props;
+    const copyElements = useCopyElements(broadcastChannel);
+    const duplicateElements = useDuplicateElements();
     const { snackError } = useSnackMessage();
     const intl = useIntl();
     const { downloadElements, handleConvertCases, stopCasesExports } = useDownloadUtils();
@@ -77,6 +84,12 @@ export default function ContentToolbar(props: Readonly<ContentToolbarProps>) {
     const noCreationInProgress = useMemo(() => selectedElements.every((el) => el.hasMetadata), [selectedElements]);
 
     const allowsDelete = useMemo(() => selectedElements.every((el) => el.elementUuid != null), [selectedElements]);
+
+    const allowsCopy = useMemo(
+        () =>
+            selectedElements.every((el) => el.elementUuid != null && el.type != null && el.type !== ElementType.STUDY),
+        [selectedElements]
+    );
 
     const allowsMove = useMemo(
         () => selectedElements.every((element) => element.type !== ElementType.DIRECTORY) && noCreationInProgress,
@@ -127,17 +140,21 @@ export default function ContentToolbar(props: Readonly<ContentToolbarProps>) {
         const toolbarItems = [];
 
         if (selectedElements.length) {
-            if (allowsDelete || allowsMove || allowsDownload || allowsExportCases) {
+            if (allowsDelete || allowsMove || allowsDownload || allowsExportCases || allowsCopy) {
                 // actions callable for several element types
+                toolbarItems.push({
+                    tooltipTextId: 'copy',
+                    callback: () => copyElements(selectedElements, selectedDirectory?.elementUuid),
+                    icon: <ContentCopyRoundedIcon fontSize="small" data-testid="CopyIcon" />,
+                    disabled: !allowsCopy,
+                });
                 if (selectedDirectoryWritable) {
                     toolbarItems.push(
                         {
-                            tooltipTextId: 'delete',
-                            callback: () => {
-                                handleOpenDialog(DialogsId.DELETE);
-                            },
-                            icon: <DeleteIcon fontSize="small" />,
-                            disabled: !allowsDelete,
+                            tooltipTextId: 'duplicate',
+                            callback: () => duplicateElements(selectedElements),
+                            icon: <FileCopyTwoToneIcon fontSize="small" data-testid="DuplicateIcon" />,
+                            disabled: !allowsCopy || !noCreationInProgress,
                         },
                         {
                             tooltipTextId: 'move',
@@ -146,6 +163,14 @@ export default function ContentToolbar(props: Readonly<ContentToolbarProps>) {
                             },
                             icon: <DriveFileMoveIcon fontSize="small" />,
                             disabled: !allowsMove,
+                        },
+                        {
+                            tooltipTextId: 'delete',
+                            callback: () => {
+                                handleOpenDialog(DialogsId.DELETE);
+                            },
+                            icon: <DeleteIcon fontSize="small" />,
+                            disabled: !allowsDelete,
                         }
                     );
                 }
@@ -182,12 +207,17 @@ export default function ContentToolbar(props: Readonly<ContentToolbarProps>) {
         return toolbarItems;
     }, [
         allowsDelete,
+        allowsCopy,
         allowsDownload,
         allowsExportCases,
         allowsMove,
         allowsSpreadsheetCollection,
+        copyElements,
         downloadElements,
+        duplicateElements,
+        noCreationInProgress,
         selectedElements,
+        selectedDirectory?.elementUuid,
         selectedDirectoryWritable,
         isDeveloperMode,
     ]);

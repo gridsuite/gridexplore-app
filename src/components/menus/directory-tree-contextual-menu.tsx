@@ -100,72 +100,74 @@ export default function DirectoryTreeContextualMenu(props: Readonly<DirectoryTre
         handleCloseDialog
     );
 
-    const itemSelectionForCopy = useSelector((state: AppState) => state.itemSelectionForCopy);
+    const itemsSelectionForCopy = useSelector((state: AppState) => state.itemsSelectionForCopy);
 
-    function pasteElement(directoryUuid: UUID, selectionForPaste: any) {
-        if (!selectionForPaste.sourceItemUuid) {
-            snackError({ headerId: 'elementPasteFailed404' });
-            handleCloseDialog();
-        } else {
-            console.info('Pasting element %s into directory %s', selectionForPaste.nameItem, directoryUuid);
+    function pasteItem(directoryUuid: UUID, selectionForPaste: any) {
+        console.info('Pasting element %s into directory %s', selectionForPaste.nameItem, directoryUuid);
 
-            switch (selectionForPaste.typeItem) {
-                case ElementType.CASE:
-                case ElementType.STUDY:
-                case ElementType.FILTER:
-                case ElementType.MODIFICATION:
-                case ElementType.DIAGRAM_CONFIG:
-                case ElementType.WORKSPACE:
-                case ElementType.SPREADSHEET_CONFIG:
-                case ElementType.SPREADSHEET_CONFIG_COLLECTION:
-                case ElementType.PROCESS_CONFIG:
-                case ElementType.DYNAMIC_MAPPING:
-                    duplicateElement(selectionForPaste.sourceItemUuid, directoryUuid, selectionForPaste.typeItem).catch(
-                        (error) => {
-                            snackWithFallback(snackError, error, {
-                                headerId: 'elementPasteFailed',
-                            });
-                        }
-                    );
-                    break;
-                case ElementType.VOLTAGE_INIT_PARAMETERS:
-                case ElementType.SECURITY_ANALYSIS_PARAMETERS:
-                case ElementType.SENSITIVITY_PARAMETERS:
-                case ElementType.LOADFLOW_PARAMETERS:
-                case ElementType.SHORT_CIRCUIT_PARAMETERS:
-                case ElementType.PCC_MIN_PARAMETERS:
-                case ElementType.NETWORK_VISUALIZATIONS_PARAMETERS:
-                    duplicateElement(
-                        selectionForPaste.sourceItemUuid,
-                        directoryUuid,
-                        selectionForPaste.typeItem,
-                        selectionForPaste.typeItem
-                    ).catch((error) =>
+        switch (selectionForPaste.typeItem) {
+            case ElementType.CASE:
+            case ElementType.STUDY:
+            case ElementType.FILTER:
+            case ElementType.MODIFICATION:
+            case ElementType.DIAGRAM_CONFIG:
+            case ElementType.WORKSPACE:
+            case ElementType.SPREADSHEET_CONFIG:
+            case ElementType.SPREADSHEET_CONFIG_COLLECTION:
+            case ElementType.PROCESS_CONFIG:
+            case ElementType.DYNAMIC_MAPPING:
+                duplicateElement(selectionForPaste.sourceItemUuid, directoryUuid, selectionForPaste.typeItem).catch(
+                    (error) => {
                         snackWithFallback(snackError, error, {
                             headerId: 'elementPasteFailed',
-                        })
-                    );
-                    break;
-                case ElementType.CONTINGENCY_LIST:
-                    duplicateElement(
-                        selectionForPaste.sourceItemUuid,
-                        directoryUuid,
-                        selectionForPaste.typeItem,
-                        selectionForPaste.specificTypeItem
-                    ).catch((error) =>
-                        snackWithFallback(snackError, error, {
-                            headerId: 'elementPasteFailed',
-                        })
-                    );
-                    break;
-                default:
-                    snackError({
-                        headerId: 'unsupportedItem',
-                    });
-            }
-
-            handleCloseDialog();
+                        });
+                    }
+                );
+                break;
+            case ElementType.VOLTAGE_INIT_PARAMETERS:
+            case ElementType.SECURITY_ANALYSIS_PARAMETERS:
+            case ElementType.SENSITIVITY_PARAMETERS:
+            case ElementType.LOADFLOW_PARAMETERS:
+            case ElementType.SHORT_CIRCUIT_PARAMETERS:
+            case ElementType.PCC_MIN_PARAMETERS:
+            case ElementType.NETWORK_VISUALIZATIONS_PARAMETERS:
+                duplicateElement(
+                    selectionForPaste.sourceItemUuid,
+                    directoryUuid,
+                    selectionForPaste.typeItem,
+                    selectionForPaste.typeItem
+                ).catch((error) =>
+                    snackWithFallback(snackError, error, {
+                        headerId: 'elementPasteFailed',
+                    })
+                );
+                break;
+            case ElementType.CONTINGENCY_LIST:
+                duplicateElement(
+                    selectionForPaste.sourceItemUuid,
+                    directoryUuid,
+                    selectionForPaste.typeItem,
+                    selectionForPaste.specificTypeItem
+                ).catch((error) =>
+                    snackWithFallback(snackError, error, {
+                        headerId: 'elementPasteFailed',
+                    })
+                );
+                break;
+            default:
+                snackError({
+                    headerId: 'unsupportedItem',
+                });
         }
+    }
+
+    function pasteElements(directoryUuid: UUID) {
+        if (!itemsSelectionForCopy.length) {
+            snackError({ headerId: 'elementPasteFailed404' });
+        } else {
+            itemsSelectionForCopy.forEach((item) => pasteItem(directoryUuid, item));
+        }
+        handleCloseDialog();
     }
 
     const handleDeleteElement = useCallback(
@@ -283,9 +285,9 @@ export default function DirectoryTreeContextualMenu(props: Readonly<DirectoryTre
             menuItems.push(
                 {
                     messageDescriptorId: 'paste',
-                    callback: () => pasteElement(directory.elementUuid, itemSelectionForCopy),
+                    callback: () => pasteElements(directory.elementUuid),
                     icon: <ContentPasteIcon fontSize="small" data-testid="PasteIcon" />,
-                    disabled: !itemSelectionForCopy.sourceItemUuid,
+                    disabled: !itemsSelectionForCopy.length,
                 },
                 { isDivider: true },
                 {
