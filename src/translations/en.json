@@ -11,6 +11,7 @@
     "directoryContent.column.type": "Type",
     "directoryContent.column.sharingStatus": "Status",
     "directoryContent.column.shared": "Shared",
+    "directoryContent.column.unloaded": "Unloaded",
     "directoryContent.column.creator": "Owner",
     "directoryContent.column.creatorFull": "Owner",
     "directoryContent.column.created": "Created",

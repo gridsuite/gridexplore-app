@@ -19,7 +19,7 @@ import { UserCellRenderer } from './renderers/user-cell-renderer';
 import { DateCellRenderer } from './renderers/date-cell-renderer';
 import { SharingStatusCellRenderer } from './renderers/sharing-status-cell-renderer';
 import { getElementTypeLabel } from './translation-utils';
-import { isElementShared } from '../../utils/element-utils';
+import { isElementShared, isStudyUnloaded } from '../../utils/element-utils';
 
 export enum DirectoryField {
     NAME = 'elementName',
@@ -76,6 +76,17 @@ export const defaultColumnDefinition: ColDef<unknown> = {
     },
 };
 
+// Sort value of the status column: elements without status, then shared elements, then unloaded studies
+const getStatusSortValue = (element?: ElementAttributes): number => {
+    if (!element) {
+        return 0;
+    }
+    if (isStudyUnloaded(element)) {
+        return 2;
+    }
+    return isElementShared(element) ? 1 : 0;
+};
+
 export const getColumnsDefinition = (intl: IntlShape, theme: Theme): ColDef[] => [
     {
         headerName: intl.formatMessage({
@@ -124,7 +135,7 @@ export const getColumnsDefinition = (intl: IntlShape, theme: Theme): ColDef[] =>
         field: DirectoryField.SHARING,
         sortable: true,
         cellRenderer: SharingStatusCellRenderer,
-        valueGetter: (params) => (params.data && isElementShared(params.data as ElementAttributes) ? 1 : 0),
+        valueGetter: (params) => getStatusSortValue(params.data),
         comparator: (valueA: number, valueB: number) => valueA - valueB,
         minWidth: 120,
         initialFlex: 1,
