@@ -377,7 +377,7 @@ export function downloadWorkspace(workspaceId: string) {
 
 export function downloadDiagramConfig(diagramConfigId: string) {
     console.info(`Downloading diagram config with id: ${diagramConfigId}`);
-    const fetchUrl = `${PREFIX_EXPLORE_SERVER_QUERIES}/v1/explore/diagram-config/${diagramConfigId}`;
+    const fetchUrl = `${PREFIX_EXPLORE_SERVER_QUERIES}/v1/explore/diagram-config/${diagramConfigId}/export`;
 
     return backendFetch(fetchUrl, {
         method: 'GET',
