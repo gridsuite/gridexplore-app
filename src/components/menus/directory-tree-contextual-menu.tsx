@@ -56,6 +56,7 @@ import DirectoryPropertiesDialog from '../dialogs/directory-properties/directory
 import { FilterType } from '../../utils/elementType';
 import FilterBasedContingencyListDialog from '../dialogs/contingency-list/filter-based/contingency-list-filter-based-dialog';
 import ImportStudyDialog from '../dialogs/import-study-dialog';
+import ImportDiagramConfigDialog from '../dialogs/import-diagram-config-dialog';
 
 export interface DirectoryTreeContextualMenuProps extends Omit<CommonContextualMenuProps, 'onClose'> {
     directory: ElementAttributes | null;
@@ -249,9 +250,16 @@ export default function DirectoryTreeContextualMenu(props: Readonly<DirectoryTre
                     messageDescriptorId: 'ImportNewCase',
                     callback: () => handleOpenDialog(DialogsId.ADD_NEW_CASE),
                     icon: <AddIcon fontSize="small" data-testid="ImportNewCaseIcon" />,
-                },
-                { isDivider: true }
+                }
             );
+            if (isDeveloperMode) {
+                menuItems.push({
+                    messageDescriptorId: 'importDiagramConfig',
+                    callback: () => handleOpenDialog(DialogsId.IMPORT_DIAGRAM_CONFIG),
+                    icon: <AddIcon fontSize="small" data-testid="ImportDiagramConfigIcon" />,
+                });
+            }
+            menuItems.push({ isDivider: true });
         }
 
         if (!restrictMenuItems) {
@@ -340,6 +348,8 @@ export default function DirectoryTreeContextualMenu(props: Readonly<DirectoryTre
                 return <CreateStudyForm open onClose={handleCloseDialog} />;
             case DialogsId.IMPORT_STUDY_FROM_EXPORTED_STUDY:
                 return <ImportStudyDialog open onClose={handleCloseDialog} />;
+            case DialogsId.IMPORT_DIAGRAM_CONFIG:
+                return <ImportDiagramConfigDialog open onClose={handleCloseDialog} />;
             case DialogsId.ADD_NEW_EXPLICIT_NAMING_CONTINGENCY_LIST:
                 return (
                     <ExplicitNamingCreationDialog open titleId="createNewContingencyList" onClose={handleCloseDialog} />
