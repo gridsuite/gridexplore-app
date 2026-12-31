@@ -23,15 +23,13 @@ export function useHighlightSearchedElement(gridApi: GridApi<ElementAttributes> 
     const highlightElement = useCallback(
         (api: GridApi<ElementAttributes>) => {
             // if there is a searched element, we scroll to it, style it for SEARCH_HIGHTLIGHT_DURATION, then remove it from searchedElement to go back to previous style
-            if (!searchedElement) {
+            // a running timeout means it is already done: later row updates must not override the user's scroll
+            if (!searchedElement || timeout.current) {
                 return;
             }
             const searchedElementRow = api.getRowNode(searchedElement.id);
             if (searchedElementRow?.rowIndex != null && searchedElementRow?.rowIndex >= 0) {
                 api.ensureIndexVisible(searchedElementRow.rowIndex, 'top');
-                if (timeout.current) {
-                    clearTimeout(timeout.current);
-                }
                 timeout.current = setTimeout(() => {
                     dispatch(setSearchedElement(null));
                 }, SEARCH_HIGHLIGHT_DURATION_S * 1000);
@@ -40,11 +38,21 @@ export function useHighlightSearchedElement(gridApi: GridApi<ElementAttributes> 
         [searchedElement, dispatch]
     );
 
-    const onGridReady = useCallback<NonNullable<GridOptions<ElementAttributes>['onGridReady']>>(
+    // the rows may arrive after the searched element: the table stays mounted while a directory loads
+    const onRowDataUpdated = useCallback<NonNullable<GridOptions<ElementAttributes>['onRowDataUpdated']>>(
         ({ api }) => {
             highlightElement(api);
         },
         [highlightElement]
+    );
+
+    // a new search, or the end of the highlight, allows the next one
+    useEffect(
+        () => () => {
+            clearTimeout(timeout.current ?? undefined);
+            timeout.current = null;
+        },
+        [searchedElement]
     );
 
     useEffect(() => {
@@ -65,5 +73,5 @@ export function useHighlightSearchedElement(gridApi: GridApi<ElementAttributes> 
         [searchedElement?.id]
     );
 
-    return [onGridReady, getRowStyle] as const;
+    return [onRowDataUpdated, getRowStyle] as const;
 }
