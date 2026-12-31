@@ -365,13 +365,69 @@ export function downloadSpreadsheetConfigCollection(collectionId: string) {
 
 export function downloadWorkspace(workspaceId: string) {
     console.info(`Downloading workspace with id: ${workspaceId}`);
-    const fetchUrl = `${PREFIX_SPREADSHEET_CONFIG_QUERIES}/v1/workspaces/${workspaceId}`;
+    const fetchUrl = `${PREFIX_EXPLORE_SERVER_QUERIES}/v1/explore/workspaces/${workspaceId}`;
 
     return backendFetch(fetchUrl, {
         method: 'GET',
         headers: {
             'Content-Type': 'application/json',
         },
+    });
+}
+
+export function importWorkspace(
+    workspace: unknown,
+    name: string,
+    description: string,
+    parentDirectoryUuid: UUID
+): Promise<UUID> {
+    console.info('Importing workspace ...');
+    const urlSearchParams = new URLSearchParams();
+    urlSearchParams.append('name', name);
+    urlSearchParams.append('description', description);
+    urlSearchParams.append('parentDirectoryUuid', parentDirectoryUuid);
+    const url = `${PREFIX_EXPLORE_SERVER_QUERIES}/v1/explore/workspaces?${urlSearchParams.toString()}`;
+
+    return backendFetchJson(url, {
+        method: 'post',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(workspace),
+    });
+}
+
+export function downloadDiagramConfig(diagramConfigId: string) {
+    console.info(`Downloading diagram config with id: ${diagramConfigId}`);
+    const fetchUrl = `${PREFIX_EXPLORE_SERVER_QUERIES}/v1/explore/diagram-config/${diagramConfigId}`;
+
+    return backendFetch(fetchUrl, {
+        method: 'GET',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+    });
+}
+
+export function createDiagramConfig(
+    diagramConfig: unknown,
+    name: string,
+    description: string,
+    parentDirectoryUuid: UUID
+): Promise<UUID> {
+    console.info('Creating diagram config ...');
+    const urlSearchParams = new URLSearchParams();
+    urlSearchParams.append('name', name);
+    urlSearchParams.append('description', description);
+    urlSearchParams.append('parentDirectoryUuid', parentDirectoryUuid);
+    const url = `${PREFIX_EXPLORE_SERVER_QUERIES}/v1/explore/diagram-config?${urlSearchParams.toString()}`;
+
+    return backendFetchJson(url, {
+        method: 'post',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(diagramConfig),
     });
 }
 

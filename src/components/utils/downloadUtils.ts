@@ -10,6 +10,7 @@ import {
     downloadFile,
     ElementAttributes,
     ElementType,
+    PARAM_DEVELOPER_MODE,
     snackWithFallback,
     useSnackMessage,
 } from '@gridsuite/commons-ui';
@@ -18,11 +19,14 @@ import type { UUID } from 'node:crypto';
 import {
     convertCase,
     downloadCase,
+    downloadDiagramConfig,
     downloadSpreadsheetConfig,
     downloadSpreadsheetConfigCollection,
     downloadWorkspace,
 } from '../../utils/rest-api';
 import { buildExportIdentifier, setExportSubscription } from '../../utils/case-export-utils';
+import { removeDiagramConfigIds } from '../../utils/diagram-config-utils';
+import { useParameterState } from '../dialogs/use-parameters-dialog';
 
 interface DownloadData {
     blob: Blob;
@@ -101,9 +105,22 @@ const downloadStrategies: { [key in ElementType]?: (element: ElementAttributes) 
             return { blob: await result.blob(), filename };
         }
     },
+    [ElementType.DIAGRAM_CONFIG]: async (element: ElementAttributes) => {
+        const result = await downloadDiagramConfig(element.elementUuid);
+        const filename = `${element.elementName}.json`;
+        // Server generated ids are removed so that the file can be imported again as a new diagram config
+        const jsonContent = removeDiagramConfigIds(await result.json());
+        const blob = new Blob([JSON.stringify(jsonContent, null, 2)], { type: 'application/json' });
+        return { blob, filename };
+    },
 };
 
+// Cases can always be downloaded, the other downloadable types require developer mode
+export const isDownloadable = (element: ElementAttributes, isDeveloperMode: boolean): boolean =>
+    element.type === ElementType.CASE || (isDeveloperMode && downloadStrategies[element.type] !== undefined);
+
 export function useDownloadUtils() {
+    const [isDeveloperMode] = useParameterState(PARAM_DEVELOPER_MODE);
     const intl = useIntl();
     const { snackError, snackInfo } = useSnackMessage();
     const capitalizeFirstLetter = useCallback(
@@ -329,8 +346,10 @@ export function useDownloadUtils() {
 
     const downloadElements = useCallback(
         async (selectedElements: ElementAttributes[]): Promise<void> => {
-            const downloadableElements = selectedElements.filter((element) => downloadStrategies[element.type]);
-            const undownloadableElements = selectedElements.filter((element) => !downloadStrategies[element.type]);
+            const downloadableElements = selectedElements.filter((element) => isDownloadable(element, isDeveloperMode));
+            const undownloadableElements = selectedElements.filter(
+                (element) => !isDownloadable(element, isDeveloperMode)
+            );
 
             // eslint-disable-next-line no-restricted-syntax -- usage of async/await syntax
             for (const element of downloadableElements) {
@@ -351,7 +370,7 @@ export function useDownloadUtils() {
                 snackInfo({ messageTxt: message });
             }
         },
-        [handleDownloadError, snackInfo, buildPartialDownloadMessage]
+        [handleDownloadError, snackInfo, buildPartialDownloadMessage, isDeveloperMode]
     );
 
     return { downloadElements, handleConvertCases, stopCasesExports };
